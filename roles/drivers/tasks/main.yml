@@ -1,0 +1,73 @@
+---
+# Hardware steps are gated by the flags in group_vars/all.yml and
+# host_vars/workstation.yml, so this role is a no-op on a VM.
+
+- name: Install the NVIDIA driver and CUDA support
+  ansible.builtin.dnf:
+    name:
+      - akmod-nvidia
+      - xorg-x11-drv-nvidia-cuda
+      - xorg-x11-drv-nvidia-power
+      - nvidia-settings
+    state: present
+  when: workstation_nvidia | bool
+  tags:
+    - nvidia
+
+- name: Wait for the NVIDIA kernel module to build
+  ansible.builtin.command: modinfo -F version nvidia
+  register: drivers_nvidia_module
+  until: drivers_nvidia_module.rc == 0
+  retries: 60
+  delay: 10
+  changed_when: false
+  when: workstation_nvidia | bool
+  tags:
+    - nvidia
+
+- name: Install VA-API video acceleration
+  ansible.builtin.dnf:
+    name:
+      - ffmpeg-libs
+      - libva
+      - libva-utils
+      - intel-media-driver
+      - libva-intel-driver
+    state: present
+  when: workstation_intel_gpu | bool
+  tags:
+    - vaapi
+
+- name: Install the fingerprint reader driver
+  ansible.builtin.dnf:
+    name:
+      - fprintd
+      - fprintd-pam
+    state: present
+  when: workstation_fingerprint | bool
+  tags:
+    - fingerprint
+
+- name: Install laptop power management
+  ansible.builtin.dnf:
+    name:
+      - thermald
+      - intel-lpmd
+      - irqbalance
+    state: present
+  when: workstation_laptop | bool
+  tags:
+    - power
+
+- name: Enable laptop power services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - thermald
+    - intel-lpmd
+    - irqbalance
+  when: workstation_laptop | bool
+  tags:
+    - power

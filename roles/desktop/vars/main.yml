@@ -1,0 +1,32 @@
+---
+desktop_packages:
+  - gnome-shell-extension-dash-to-dock
+  - gnome-shell-extension-gsconnect
+  - gnome-shell-extension-background-logo
+  - gnome-shell-extension-just-perfection
+  - gnome-shell-extension-blur-my-shell
+  - gnome-shell-extension-caffeine
+  - gnome-shell-extension-appindicator
+  - nautilus-python
+  - python3-firewall
+
+# UUIDs of the extensions above. Enabling them through dconf keeps the role
+# independent of a live GNOME session.
+desktop_extensions:
+  - dash-to-dock@micxgx.gmail.com
+  - gsconnect@andyholmes.github.io
+  - background-logo@fedorahosted.org
+  - just-perfection-desktop@just-perfection
+  - blur-my-shell@aunetx
+  - caffeine@patapon.info
+  - appindicatorsupport@rgcjonas.gmail.com
+
+desktop_dconf:
+  - key: /org/gnome/desktop/interface/show-battery-percentage
+    value: "true"
+  - key: /org/gnome/desktop/interface/clock-show-weekday
+    value: "true"
+  - key: /org/gnome/desktop/search-providers/disabled
+    value: "['org.gnome.Software.desktop']"
+  - key: /org/gnome/shell/enabled-extensions
+    value: "{{ desktop_extensions | to_json }}"

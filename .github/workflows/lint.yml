@@ -1,0 +1,22 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ansible
+        # The `ansible` distribution bundles community.general and ansible.posix,
+        # so CI does not depend on Galaxy being reachable.
+        run: pip install ansible ansible-lint
+      - name: Syntax check
+        run: ansible-playbook -i inventory site.yml --syntax-check
+      - name: Lint
+        run: ansible-lint

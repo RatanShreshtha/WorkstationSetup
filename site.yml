@@ -1,13 +1,25 @@
 ---
-- name: Update packages and install basic packages
+# One play per role, in dependency order: repositories must exist before anything
+# installs from them, and shell configuration lands last so dotfiles sit on top of
+# installed packages.
+
+- name: Repositories, codecs and firmware
   hosts: all
   become: true
   roles:
-    - basic
+    - system
   tags:
-    - basic
+    - system
 
-- name: Setup and install development tools, libraries and dependencies
+- name: Hardware drivers
+  hosts: all
+  become: true
+  roles:
+    - drivers
+  tags:
+    - drivers
+
+- name: Development tooling
   hosts: all
   become: true
   roles:
@@ -15,34 +27,34 @@
   tags:
     - development
 
-- name: Install necessary utils and packages
+- name: Desktop applications from RPM
   hosts: all
   become: true
   roles:
-    - utils
+    - apps
   tags:
-    - utils
+    - apps
 
-- name: Install all necessary multimedia softwares
+- name: Desktop applications from Flathub
   hosts: all
   become: true
   roles:
-    - multimedia
+    - flatpaks
   tags:
-    - multimedia
+    - flatpaks
 
-- name: Install more wallpapers
+- name: GNOME extensions, settings and desktop tweaks
   hosts: all
   become: true
   roles:
-    - wallpapers
+    - desktop
   tags:
-    - wallpapers
+    - desktop
 
-- name: Configure vim and fish
+- name: Shell, prompt and editor configuration
   hosts: all
   become: true
   roles:
-    - configure
+    - shell
   tags:
-    - configure
+    - shell

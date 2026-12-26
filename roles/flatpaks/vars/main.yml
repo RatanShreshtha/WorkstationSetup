@@ -1,0 +1,46 @@
+---
+# GUI applications with no Fedora package, or ones already in daily use as
+# Flatpaks. RPM equivalents are deliberately not installed alongside them.
+flatpaks_apps:
+  - com.visualstudio.code
+  - dev.zed.Zed
+  - com.bitwarden.desktop
+  - net.cozic.joplin_desktop
+  - org.gimp.GIMP
+  - org.inkscape.Inkscape
+  - org.blender.Blender
+  - org.freecad.FreeCAD
+  - org.videolan.VLC
+  - org.signal.Signal
+  - org.torproject.torbrowser-launcher
+  - com.dropbox.Client
+  - it.mijorus.gearlever
+  - org.gnome.Extensions
+  - net.nokyan.Resources
+  - io.podman_desktop.PodmanDesktop
+  - app.drey.Dialect
+  - app.drey.EarTag
+  - app.drey.Warp
+  - com.github.huluti.Curtail
+  - com.github.jeromerobert.pdfarranger
+  - com.jeffser.Alpaca
+  - com.orcaslicer.OrcaSlicer
+  - cz.bugsy.roster
+  - de.haeckerfelix.Fragments
+  - de.haeckerfelix.Shortwave
+  - dev.mufeed.Wordbook
+  - info.febvre.Komikku
+  - io.github.alainm23.planify
+  - io.github.shonebinu.Brief
+  - io.github.wartybix.Constrict
+  - io.gitlab.adhami3310.Converter
+  - io.gitlab.liferooter.TextPieces
+  - io.gitlab.theevilskeleton.Upscaler
+  - org.gaphor.Gaphor
+  - org.gnome.Polari
+  - org.gnome.Solanum
+  - org.gnome.World.Iotas
+  - org.jellyfin.JellyfinDesktop
+  - org.nickvision.tubeconverter
+  - re.sonny.Tangram
+  - com.github.geigi.cozy

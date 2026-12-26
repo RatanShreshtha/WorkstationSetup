@@ -1,12 +1,20 @@
 # Workstation Setup
 
-An Ansible playbook that turns a freshly installed Fedora machine into a ready-to-use workstation. It updates the system, enables RPM Fusion and Flathub, and installs development tools, languages, everyday utilities, multimedia apps and extra wallpapers, then sets up vim and fish for your user.
+An Ansible playbook that turns a fresh Fedora Workstation install into a machine you can work on
+every day. It enables RPM Fusion, Flathub and the COPRs the tools need, installs drivers, media
+codecs, development tooling and applications, then configures GNOME and your shell.
 
-The playbook runs against `localhost` (see [inventory](inventory)), so there is no SSH setup: you run it on the machine you want to configure.
+It runs against `localhost` (see [inventory](inventory)), so there is no SSH setup: you run it on
+the machine you want to configure. It is built for one target laptop, and every hardware step is
+gated by a flag, so the same playbook also runs cleanly in a virtual machine.
+
+The design decisions behind the layout are in
+[docs/adr/0001-rpm-first-packaging.md](docs/adr/0001-rpm-first-packaging.md), and the vocabulary in
+[GLOSSARY.md](GLOSSARY.md).
 
 ## Requirements
 
-- Fedora (the RPM Fusion URLs are built from the running Fedora release)
+- Fedora Workstation, current release (45 at the time of writing)
 - A user account with `sudo` rights
 - Ansible, git and flatpak:
 
@@ -22,81 +30,128 @@ cd WorkstationSetup
 ansible-playbook -i inventory site.yml -K -v -e "user=$USER"
 ```
 
-- `-K` asks for your sudo password. Every play already runs with `become: true`.
-- `-e "user=..."` is **required**. It is the account whose shell and vim config get set up, so run the playbook as that same user.
+- `-K` asks for your sudo password. Every play runs with `become: true`.
+- `-e "user=..."` is **required**. It is the account whose shell, dotfiles and desktop settings
+  are configured, so run the playbook as that same user.
 
-A full run downloads a lot of packages and can take a while.
+A full run downloads a lot of packages and takes a while. Check what would change first:
+
+```sh
+ansible-playbook -i inventory site.yml -K -e "user=$USER" --check --diff
+```
+
+## Hardware flags
+
+`group_vars/all.yml` turns every hardware flag off, so a VM or an unknown machine installs no
+drivers. [host_vars/workstation.yml](host_vars/workstation.yml) turns on what the target laptop
+has:
+
+| Flag | Effect |
+| --- | --- |
+| `workstation_nvidia` | `akmod-nvidia`, CUDA, power management, and waits for the kernel module to build |
+| `workstation_intel_gpu` | VA-API acceleration: `intel-media-driver`, `libva` |
+| `workstation_fingerprint` | `fprintd` and PAM integration |
+| `workstation_laptop` | `thermald`, `intel-lpmd`, `irqbalance` |
+| `workstation_firmware_update` | Runs `fwupdmgr update`, off by default because it may need a reboot |
+| `workstation_hostname` | Sets the hostname when non-empty |
+| `workstation_git_name`, `workstation_git_email` | Written to `~/.gitconfig` when set |
+
+Two steps stay manual because both need a human at the screen:
+
+- **Secure Boot and the NVIDIA module.** With Secure Boot on, enroll the akmods key first:
+  `sudo kmodgenca -a`, `sudo mokutil --import /etc/pki/akmods/certs/public_key.der`, reboot, and
+  complete the MOK enrollment screen. Only then install the drivers.
+- **Fingerprint enrollment.** After the run, enroll a finger with
+  `fprintd-enroll -f right-index-finger` and confirm it in GNOME Settings → Users.
+
+Firmware updates are opt-in:
+
+```sh
+ansible-playbook -i inventory site.yml -K -e "user=$USER" --tags firmware -e workstation_firmware_update=true
+```
 
 ## Running only part of the playbook
 
-Each role is a separate play with its own tag, and most tasks have finer-grained tags too. Use `--tags` to run just what you need, or `--skip-tags` to leave something out:
+Each role is a play with its own tag, and tasks carry finer-grained tags. The current tag list comes
+from Ansible itself, so it never goes stale:
 
 ```sh
-# Only install languages and VS Code
-ansible-playbook -i inventory site.yml -K -e "user=$USER" --tags "programming_lang,vscode"
-
-# Everything except wallpapers and multimedia
-ansible-playbook -i inventory site.yml -K -e "user=$USER" --skip-tags "wallpapers,multimedia"
+ansible-playbook -i inventory site.yml --list-tags -e "user=$USER"
 ```
 
-To see the current tag list, run `ansible-playbook -i inventory site.yml --list-tags`.
+```sh
+# Drivers and codecs only
+ansible-playbook -i inventory site.yml -K -e "user=$USER" --tags "drivers,codecs"
 
-## What gets installed
+# Everything except the Flatpak application set
+ansible-playbook -i inventory site.yml -K -e "user=$USER" --skip-tags "flatpaks"
+```
+
+## What the roles do
 
 | Role / play tag | Task tags | What it does |
 | --- | --- | --- |
-| `basic` | `update`, `rpmfusion`, `flathub` | Upgrades all dnf packages, installs the RPM Fusion free and nonfree repos, and adds the Flathub remote. |
-| `development` | `dev_deps` | 32-bit compat libraries, `android-tools`, the *Development Tools*, *C Development Tools and Libraries* and *Basic Desktop* groups, Python headers and pip, and the libguestfs tools. |
-| | `programming_lang` | OpenJDK, Node.js, Go, Rust, Elixir. |
-| | `lang-tools` | Cargo. |
-| | `terminal` | vim, fish, Tilix. |
-| | `npm` | Global npm packages: yarn, mocha, forever, grunt, gulp, bower, newman, `@vue/cli`, `vue-language-server`, n. |
-| | `pip` | pip packages: httpie, isort, mypy, flake8, coala-bears, cookiecutter, Sphinx, pipenv, python-language-server, black. |
-| | `vscode` | Adds the Microsoft repo and GPG key, then installs VS Code. |
-| | *(role tag only)* | Postman (Flatpak). |
-| `utils` | `utils` | Media Writer, nuntius, Labyrinth, powertop (started and enabled), ibus-typing-booster, English and Hindi hunspell dictionaries, OnionShare, GNOME Pomodoro, exa, ripgrep. From Flathub: Dropbox, GeoGebra, AppEditor. |
-| `multimedia` | `mutimedia` | GIMP, VLC, youtube-dl, Deluge, Inkscape, Picard, Shotwell. |
-| | *(role tag only)* | From Flathub: Skype, Signal, Riot (Element), GNOME Podcasts, Tor Browser Launcher. |
-| `wallpapers` | `wallpapers` | Fedora 25–30 GNOME background packs, standard and extras. |
-| `configure` | `vim` | Installs [vim-plug](https://github.com/junegunn/vim-plug) and copies [vimrc](roles/configure/files/vimrc). |
-| | `fish` | Makes fish the default login shell for `user`. |
+| `system` | `update`, `repos`, `codecs`, `firmware`, `hostname` | Upgrades all dnf packages; installs the RPM Fusion release packages and appstream data, the `ghostty` and `starship` COPRs, and Flathub (disabling the Fedora Flatpak remote); swaps in full FFmpeg, adds the multimedia groups and OpenH264; optionally runs firmware updates; sets the hostname. |
+| `drivers` | `nvidia`, `vaapi`, `fingerprint`, `power` | NVIDIA driver plus CUDA and power packages (waits for the kernel module), Intel VA-API, `fprintd`, and laptop power services. Each is gated by a hardware flag. |
+| `development` | `dev_deps`, `programming_lang`, `cli_tools`, `editors`, `pipx`, `corepack` | 32-bit compat libraries, the development package groups, Node.js, Go, Rust, Elixir, Java 25, the command line tools (`bat`, `eza`, `ripgrep`, `fzf`, `lazygit`, `gh`, …), terminals and Neovim, pipx-managed Python tools, and corepack for pnpm/yarn. |
+| `apps` | `apps` | Desktop applications packaged for Fedora (`mediawriter`, `papers`, `ptyxis`, LibreOffice, `7zip`, `yt-dlp`, hunspell dictionaries, …). |
+| `flatpaks` | `flatpaks` | GUI applications with no Fedora package, or already used as Flatpaks (VS Code, Zed, GIMP, Inkscape, Blender, FreeCAD, VLC, Signal, Bitwarden, …). |
+| `desktop` | `desktop_pkgs`, `dconf`, `autostart`, `firewall` | GNOME extensions from RPM, a curated dconf set (enabled extensions, battery percentage, weekday clock, no GNOME Software search results), GNOME Software kept out of autostart, and the firewall opened for GSConnect. |
+| `shell` | `fish`, `starship`, `nvim`, `git` | fish as the login shell, `config.fish`, `starship.toml`, LazyVim with pinned plugins from `lazy-lock.json`, and `~/.gitconfig`. |
 
-The multimedia task tag really is spelled `mutimedia`. Use `multimedia` (the play tag) to run the whole role.
+Packaging rule: an application comes from dnf when a repository has it, and from Flathub only
+otherwise. No application is installed from both.
+
+## Verifying a change
+
+```sh
+ansible-playbook -i inventory site.yml --syntax-check
+ansible-lint
+```
+
+Both run in CI on every push and pull request ([.github/workflows/lint.yml](.github/workflows/lint.yml)).
+
+For a real test, use a Fedora Workstation VM with a snapshot, run `--check --diff`, then the real
+run, then a second run that must report `changed=0` (the hardware flags stay off). Then run it on
+the laptop and confirm a second run also reports `changed=0`.
 
 ## Repository layout
 
 ```text
-site.yml              # the playbook: one play per role, in the order above
-inventory             # localhost, local connection
+site.yml                        # one play per role, in dependency order
+inventory                       # localhost
+group_vars/all.yml              # hardware flags, default off
+host_vars/workstation.yml       # the target laptop's flags and identity
 roles/
-  basic/              # system update, RPM Fusion, Flathub
-  development/        # toolchains, languages, npm/pip packages, VS Code
-  utils/              # desktop utilities + powertop handlers
-  multimedia/         # media and chat apps
-  wallpapers/         # extra background packs
-  configure/          # vim + fish; also holds dotfiles (see below)
+  system/                       # update, repositories, codecs, firmware, hostname
+  drivers/                      # nvidia, va-api, fingerprint, power
+  development/                  # toolchain, languages, CLI tools, pipx, corepack
+  apps/                         # RPM desktop applications
+  flatpaks/                     # Flathub applications
+  desktop/                      # GNOME packages, dconf, autostart, firewall
+  shell/                        # fish, starship, nvim, git
+docs/adr/                       # decisions with trade-offs
 ```
 
-To add software, add it to the `with_items` list of the right task in `roles/<role>/tasks/main.yml`. For a Flatpak, copy one of the existing `flatpak install --assumeyes flathub <app-id>` tasks.
+To add software, add it to the `vars/main.yml` list of the right role: `apps_packages` for an RPM,
+`flatpaks_apps` for a Flatpak, `development_cli_tools` for a command line tool.
 
 ## Known limitations
 
-- **Dotfiles are not deployed yet.** [config.fish](roles/configure/files/config.fish) and [starship.toml](roles/configure/files/starship.toml) are stored in the repo, but no task copies them into place, and Starship itself is not installed. Copy them by hand for now:
-
-  ```sh
-  mkdir -p ~/.config/fish
-  cp roles/configure/files/config.fish ~/.config/fish/config.fish
-  cp roles/configure/files/starship.toml ~/.config/starship.toml
-  ```
-
-  `config.fish` also expects `bat` for man pages, and `bat` is not installed by the playbook.
-- **Some package names are dated.** The wallpaper packs (Fedora 25–30), `python-devel`, `libselinux-python`, `python-libguestfs`, `exa`, `youtube-dl` and a few Flatpaks (Skype, Riot) come from older Fedora releases and may be missing or renamed on current Fedora. If a task fails on a missing package, remove it from the list or skip that tag.
-- **Flatpak tasks always report `changed`.** They are plain `command` tasks, so they re-run on every play.
-- The [torbrowser.j2](roles/multimedia/templates/torbrowser.j2) template is left over from before Tor Browser moved to Flatpak and is no longer used.
+- **The dotfiles reflect one machine.** `config.fish`, `starship.toml` and `lazy-lock.json` are
+  copied from the target laptop, so they carry its terminal setup rather than a generic default.
+- **The `ghostty` config is not managed.** It is generated by [Gogh](https://github.com/Gogh-Co/Gogh)
+  and references a theme directory, so the role installs the package and leaves the file alone.
+- **Flatpak installs need network access to Flathub** and take a while on a fresh machine; the
+  `flatpaks` tag is the one to skip when you only want drivers and tooling.
+- **Some dconf keys are deliberately unset.** Favourite apps and colour scheme differ per user, so
+  the playbook does not guess them.
+- **Secure Boot and fingerprint enrollment are manual.** See the section above.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the process for submitting pull requests.
+See [CONTRIBUTING.md](CONTRIBUTING.md). The repo follows
+[Ansible best practices](https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_best_practices.html).
 
 ## Author
 

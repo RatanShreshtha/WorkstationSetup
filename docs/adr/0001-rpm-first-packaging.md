@@ -1,0 +1,33 @@
+# 1. RPM-first packaging over Flatpak-first
+
+Status: accepted
+Date: 2026-12-26
+Context: playbook refresh, [spec](../../.scratch/playbook-refresh/spec.md)
+
+## Context
+
+The playbook installs an application set on a Fedora 45 workstation. The guide it takes
+inspiration from, the Fedora 45 Post Install Guide, recommends Flatpak for most desktop software.
+Flatpaks sandbox applications, ship their own runtimes, and update independently of `dnf`. RPMs
+share the system libraries and integrate with the rest of the machine.
+
+## Decision
+
+Install from `dnf` whenever an enabled repository has the package. Use Flathub only for GUI
+applications with no RPM package, or applications already in daily use as Flatpaks. Never install
+one application from both sources.
+
+Command line tools are always RPMs: pipx and corepack shims live on the user's `PATH` next to RPM
+binaries, and a Flatpak command line tool would not.
+
+## Consequences
+
+- Duplicate installs cannot drift apart, and `dnf` keeps GUI and CLI software on one update path.
+- Some applications (VS Code, Zed, GIMP, Inkscape, Blender, FreeCAD) stay Flatpak because no
+  Fedora package exists for them, so the machine still runs both mechanisms.
+- The COPR repositories for `ghostty` and `starship` become a playbook dependency. A COPR is a
+  smaller trust surface than a Flatpak runtime per application, but larger than plain Fedora.
+- The playbook gains an ordering constraint: repositories must be enabled before any package
+  task, which is why `system` runs first.
+- Reversing this decision later means rewriting every package task and reconciling applications
+  that would then exist in both forms.

@@ -1,0 +1,16 @@
+---
+# Hardware and identity flags. Every flag defaults to off, so the playbook runs
+# cleanly on a VM or an unknown machine. host_vars/workstation.yml turns on what
+# the target laptop actually has.
+
+workstation_nvidia: false
+workstation_intel_gpu: false
+workstation_fingerprint: false
+workstation_laptop: false
+workstation_firmware_update: false
+
+workstation_hostname: ""
+workstation_git_name: ""
+workstation_git_email: ""
+
+user_home: "/home/{{ user }}"
