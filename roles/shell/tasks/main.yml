@@ -63,6 +63,16 @@
   tags:
     - starship
 
+# The starter is installed once. An existing config belongs to the user: it is
+# left alone, because re-cloning into it fails and overwriting it would destroy
+# their edits.
+- name: Look for an existing Neovim configuration
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.config/nvim/init.lua"
+  register: shell_nvim_config
+  tags:
+    - nvim
+
 - name: Install the LazyVim starter configuration
   ansible.builtin.git:
     repo: "{{ shell_nvim_starter_repo }}"
@@ -73,6 +83,7 @@
   become_user: "{{ user }}"
   environment:
     HOME: "{{ user_home }}"
+  when: not shell_nvim_config.stat.exists
   tags:
     - nvim
 
@@ -80,6 +91,7 @@
   ansible.builtin.file:
     path: "{{ user_home }}/.config/nvim/.git"
     state: absent
+  when: not shell_nvim_config.stat.exists
   tags:
     - nvim
 
@@ -90,6 +102,7 @@
     owner: "{{ user }}"
     group: "{{ user }}"
     mode: "0644"
+  when: not shell_nvim_config.stat.exists
   tags:
     - nvim
 
@@ -101,16 +114,26 @@
   become_user: "{{ user }}"
   environment:
     HOME: "{{ user_home }}"
+  when: not shell_nvim_config.stat.exists
   tags:
     - nvim
 
-- name: Write the git identity
-  ansible.builtin.template:
-    src: gitconfig.j2
-    dest: "{{ user_home }}/.gitconfig"
-    owner: "{{ user }}"
-    group: "{{ user }}"
-    mode: "0644"
+# Only the two keys the playbook owns are set, so aliases, delta settings and a
+# credential helper survive.
+- name: Set the git identity
+  community.general.git_config:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    scope: global
+  loop:
+    - name: user.name
+      value: "{{ workstation_git_name }}"
+    - name: user.email
+      value: "{{ workstation_git_email }}"
+  become: true
+  become_user: "{{ user }}"
+  environment:
+    HOME: "{{ user_home }}"
   when:
     - workstation_git_name | length > 0
     - workstation_git_email | length > 0

@@ -6,7 +6,8 @@ codecs, development tooling and applications, then configures GNOME and your she
 
 It runs against `localhost` (see [inventory](inventory)), so there is no SSH setup: you run it on
 the machine you want to configure. It is built for one target laptop, and every hardware step is
-gated by a flag, so the same playbook also runs cleanly in a virtual machine.
+gated by a flag in that machine's `host_vars` file. Another machine, such as a test VM, has its own
+host entry and inherits none of those flags, so the hardware plays do nothing there.
 
 The design decisions behind the layout are in
 [docs/adr/0001-rpm-first-packaging.md](docs/adr/0001-rpm-first-packaging.md), and the vocabulary in
@@ -43,7 +44,7 @@ ansible-playbook -i inventory site.yml -K -e "user=$USER" --check --diff
 ## Hardware flags
 
 `group_vars/all.yml` turns every hardware flag off, so a VM or an unknown machine installs no
-drivers. [host_vars/workstation.yml](host_vars/workstation.yml) turns on what the target laptop
+drivers. [host_vars/laptop.yml](host_vars/laptop.yml) turns on what the target laptop
 has:
 
 | Flag | Effect |
@@ -111,9 +112,9 @@ ansible-lint
 
 Both run in CI on every push and pull request ([.github/workflows/lint.yml](.github/workflows/lint.yml)).
 
-For a real test, use a Fedora Workstation VM with a snapshot, run `--check --diff`, then the real
-run, then a second run that must report `changed=0` (the hardware flags stay off). Then run it on
-the laptop and confirm a second run also reports `changed=0`.
+For a real test, add the VM as its own host in `inventory`, run `--check --diff`, then the real
+run, then a second run that must report `changed=0`. The VM has no `host_vars` entry, so every
+hardware flag is off. Then run it on the laptop and confirm a second run also reports `changed=0`.
 
 ## Repository layout
 
@@ -121,7 +122,7 @@ the laptop and confirm a second run also reports `changed=0`.
 site.yml                        # one play per role, in dependency order
 inventory                       # localhost
 group_vars/all.yml              # hardware flags, default off
-host_vars/workstation.yml       # the target laptop's flags and identity
+host_vars/laptop.yml       # the target laptop's flags and identity
 roles/
   system/                       # update, repositories, codecs, firmware, hostname
   drivers/                      # nvidia, va-api, fingerprint, power

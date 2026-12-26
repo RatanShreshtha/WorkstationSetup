@@ -3,6 +3,21 @@
 # installs from them, and shell configuration lands last so dotfiles sit on top of
 # installed packages.
 
+- name: Check the required input
+  hosts: all
+  gather_facts: false
+  tags:
+    - always
+  tasks:
+    - name: Require the account to configure
+      ansible.builtin.assert:
+        that:
+          - user is defined
+          - user is string
+          - user | length > 0
+        fail_msg: 'Pass the account to configure: -e "user=$USER"'
+        quiet: true
+
 - name: Repositories, codecs and firmware
   hosts: all
   become: true

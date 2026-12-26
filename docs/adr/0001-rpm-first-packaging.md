@@ -23,8 +23,11 @@ binaries, and a Flatpak command line tool would not.
 ## Consequences
 
 - Duplicate installs cannot drift apart, and `dnf` keeps GUI and CLI software on one update path.
-- Some applications (VS Code, Zed, GIMP, Inkscape, Blender, FreeCAD) stay Flatpak because no
-  Fedora package exists for them, so the machine still runs both mechanisms.
+- Some applications stay Flatpak for one of two reasons, and the machine therefore runs both
+  mechanisms: no Fedora package exists (VS Code, Zed), or the application is already in daily use
+  as a Flatpak (GIMP, Inkscape, Blender, FreeCAD, VLC, which do have RPMs). Moving a working
+  application to a second packaging form would split its data and settings, so the reason is
+  recorded per application rather than assumed from what the repositories carry.
 - The COPR repositories for `ghostty` and `starship` become a playbook dependency. A COPR is a
   smaller trust surface than a Flatpak runtime per application, but larger than plain Fedora.
 - The playbook gains an ordering constraint: repositories must be enabled before any package
