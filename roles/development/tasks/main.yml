@@ -1,141 +1,54 @@
 ---
-- name: Install the development, basic group
-  dnf:
-    name: "{{ item }}"
+- name: Install the development toolchain
+  ansible.builtin.dnf:
+    name: "{{ development_dev_deps }}"
     state: present
-  with_items:
-    - zlib.i686
-    - ncurses-libs.i686
-    - bzip2-libs.i686
-    - glibc.i686
-    - glibc-devel.i686
-    - libstdc++.i686
-    - zlib-devel.i686
-    - ncurses-devel.i686
-    - libX11-devel.i686
-    - libXrender.i686
-    - libXrandr.i686
-    - android-tools
-    - usbutils
   tags:
     - dev_deps
 
-- name: Install the development libraries
-  dnf:
-    name: "{{ item }}"
+- name: Install programming languages
+  ansible.builtin.dnf:
+    name: "{{ development_languages }}"
     state: present
-  with_items:
-    - "@Development Tools"
-    - "@C Development Tools and Libraries"
-    - "@Basic Desktop"
-    - python-devel
-    - python3-devel
-    - python3-pip
-    - dnf-plugins-core
-    - guestfs-browser
-    - libguestfs-tools
-    - python-libguestfs
-    - virt-top
-    - gtksourceview3
-    - libselinux-python
-  tags:
-    - dev_deps
-
-- name: Install Programming Languages and development dependencies
-  dnf:
-    name: "{{ item }}"
-    state: present
-  with_items:
-    - java-openjdk
-    - icedtea-web
-    - nodejs
-    - go
-    - rust
-    - elixir
   tags:
     - programming_lang
 
-- name: Install vim, fish, tilix
-  dnf:
+- name: Install command line tools
+  ansible.builtin.dnf:
+    name: "{{ development_cli_tools }}"
+    state: present
+  tags:
+    - cli_tools
+
+- name: Install terminal editors and terminals
+  ansible.builtin.dnf:
+    name: "{{ development_editors }}"
+    state: present
+  tags:
+    - editors
+
+- name: Install pipx
+  ansible.builtin.dnf:
+    name: pipx
+    state: present
+  tags:
+    - pipx
+
+- name: Install command line Python tools with pipx
+  community.general.pipx:
     name: "{{ item }}"
     state: present
-  with_items:
-    - vim
-    - fish
-    - tilix
+  loop: "{{ development_pipx_tools }}"
+  become: true
+  become_user: "{{ user }}"
+  environment:
+    HOME: "{{ user_home }}"
   tags:
-    - terminal
+    - pipx
 
-- name: Install packages for programming Languages
-  dnf:
-    name: "{{ item }}"
-    state: present
-  with_items:
-    - cargo
+- name: Enable corepack for pnpm and yarn
+  ansible.builtin.command: corepack enable
+  args:
+    creates: /usr/bin/pnpm
   tags:
-    - lang-tools
-
-- name: Install global npm packages.
-  npm:
-    name: "{{ item }}"
-    global: yes
-    state: present
-  with_items:
-    - yarn
-    - mocha
-    - forever
-    - grunt
-    - gulp
-    - bower
-    - newman
-    - "@vue/cli"
-    - vue-language-server
-    - n
-  tags:
-    - npm
-
-- name: Install pip packages.
-  pip:
-    name: "{{ item }}"
-    executable: pip3
-    state: present
-  with_items:
-    - httpie
-    - isort
-    - mypy
-    - flake8
-    - coala-bears
-    - cookiecutter
-    - Sphinx
-    - pipenv
-    - python-language-server
-    - black
-  tags:
-    - pip
-
-- name: Add GPG key for vscode
-  rpm_key:
-    state: present
-    key: "{{vscode_gpgkey_url}}"
-  tags:
-    - vscode
-
-- name: Copy vscode.repo to yum.repos.d
-  copy:
-    src: vscode.repo
-    dest: /etc/yum.repos.d/vscode.repo
-    owner: root
-    group: root
-    mode: 0644
-  tags:
-    - vscode
-
-- name: Install vscode text editor
-  dnf:
-    name: code
-    state: present
-  tags:
-    - vscode
-
-- name: Install Postman
-  command: flatpak install --assumeyes flathub com.getpostman.Postman
+    - corepack

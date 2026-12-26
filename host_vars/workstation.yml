@@ -1,0 +1,13 @@
+---
+# The target laptop: Dell Inspiron 16 Plus 7630, Fedora 45 Workstation.
+workstation_nvidia: true
+workstation_intel_gpu: true
+workstation_fingerprint: true
+workstation_laptop: true
+# Firmware updates may need a reboot, so enable this deliberately:
+#   ansible-playbook ... --tags firmware -e workstation_firmware_update=true
+workstation_firmware_update: false
+
+workstation_hostname: "tesseract"
+workstation_git_name: "Ratan Shreshtha"
+workstation_git_email: "ratan.shreshtha@gmail.com"

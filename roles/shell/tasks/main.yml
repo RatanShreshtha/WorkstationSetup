@@ -1,0 +1,118 @@
+---
+- name: Install fish and starship
+  ansible.builtin.dnf:
+    name:
+      - fish
+      - starship
+    state: present
+  tags:
+    - fish
+    - starship
+
+- name: Look for a script-installed starship that shadows the RPM
+  ansible.builtin.stat:
+    path: /usr/local/bin/starship
+  register: shell_script_starship
+  tags:
+    - starship
+
+# The RPM installs /usr/bin/starship, so anything in /usr/local/bin is left over
+# from the upstream install script and would win on PATH.
+- name: Remove the script-installed starship
+  ansible.builtin.file:
+    path: /usr/local/bin/starship
+    state: absent
+  when: shell_script_starship.stat.exists
+  tags:
+    - starship
+
+- name: Set fish as the login shell
+  ansible.builtin.user:
+    name: "{{ user }}"
+    shell: /usr/bin/fish
+  tags:
+    - fish
+
+- name: Create the fish configuration directory
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/fish"
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0755"
+  tags:
+    - fish
+
+- name: Install the fish configuration
+  ansible.builtin.copy:
+    src: config.fish
+    dest: "{{ user_home }}/.config/fish/config.fish"
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0644"
+  tags:
+    - fish
+
+- name: Install the starship configuration
+  ansible.builtin.copy:
+    src: starship.toml
+    dest: "{{ user_home }}/.config/starship.toml"
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0644"
+  tags:
+    - starship
+
+- name: Install the LazyVim starter configuration
+  ansible.builtin.git:
+    repo: "{{ shell_nvim_starter_repo }}"
+    dest: "{{ user_home }}/.config/nvim"
+    depth: 1
+    version: main
+  become: true
+  become_user: "{{ user }}"
+  environment:
+    HOME: "{{ user_home }}"
+  tags:
+    - nvim
+
+- name: Drop the starter's git history
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/nvim/.git"
+    state: absent
+  tags:
+    - nvim
+
+- name: Pin the plugin versions in lazy-lock.json
+  ansible.builtin.copy:
+    src: lazy-lock.json
+    dest: "{{ user_home }}/.config/nvim/lazy-lock.json"
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0644"
+  tags:
+    - nvim
+
+- name: Install the pinned Neovim plugins
+  ansible.builtin.command: nvim --headless "+Lazy! restore" +qa
+  args:
+    creates: "{{ user_home }}/.local/share/nvim/lazy/lazy.nvim"
+  become: true
+  become_user: "{{ user }}"
+  environment:
+    HOME: "{{ user_home }}"
+  tags:
+    - nvim
+
+- name: Write the git identity
+  ansible.builtin.template:
+    src: gitconfig.j2
+    dest: "{{ user_home }}/.gitconfig"
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0644"
+  when:
+    - workstation_git_name | length > 0
+    - workstation_git_email | length > 0
+  tags:
+    - git

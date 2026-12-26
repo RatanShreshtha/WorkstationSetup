@@ -1,0 +1,118 @@
+---
+- name: Update all dnf packages
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest  # noqa: package-latest
+  tags:
+    - update
+
+- name: Install RPM Fusion release packages
+  ansible.builtin.dnf:
+    name:
+      - "{{ system_rpmfusion_free_release }}"
+      - "{{ system_rpmfusion_nonfree_release }}"
+    state: present
+  tags:
+    - repos
+
+- name: Install RPM Fusion appstream metadata
+  ansible.builtin.dnf:
+    name:
+      - rpmfusion-free-appstream-data
+      - rpmfusion-nonfree-appstream-data
+    state: present
+  tags:
+    - repos
+
+- name: Install repository tooling
+  ansible.builtin.dnf:
+    name: dnf5-plugins
+    state: present
+  tags:
+    - repos
+
+- name: Enable the COPR repositories that ship ghostty and starship
+  community.general.copr:
+    name: "{{ item }}"
+    state: enabled
+  loop:
+    - scottames/ghostty
+    - atim/starship
+  tags:
+    - repos
+
+- name: Enable the Flathub remote
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: "{{ system_flathub_repo_url }}"
+    state: present
+    method: system
+  tags:
+    - repos
+
+- name: List Flatpak remotes
+  ansible.builtin.command: flatpak remotes --columns=name
+  register: system_flatpak_remotes
+  changed_when: false
+  tags:
+    - repos
+
+- name: Disable the Fedora Flatpak remote in favour of Flathub
+  ansible.builtin.command: flatpak remote-modify --disable fedora
+  when: "'fedora' in system_flatpak_remotes.stdout_lines"
+  changed_when: true
+  tags:
+    - repos
+
+- name: Install full FFmpeg from RPM Fusion
+  ansible.builtin.dnf:
+    name: ffmpeg
+    state: present
+    allowerasing: true
+  tags:
+    - codecs
+
+- name: Install the multimedia and sound-and-video groups
+  ansible.builtin.dnf:
+    name:
+      - "@multimedia"
+      - "@sound-and-video"
+    state: present
+    install_weak_deps: false
+  tags:
+    - codecs
+
+- name: Install OpenH264 and RPM Fusion codecs
+  ansible.builtin.dnf:
+    name:
+      - openh264
+      - mozilla-openh264
+      - gstreamer1-plugin-openh264
+      - gstreamer1-plugins-bad-freeworld
+      - gstreamer1-plugins-ugly
+    state: present
+  tags:
+    - codecs
+
+- name: Refresh firmware metadata
+  ansible.builtin.command: fwupdmgr refresh --force
+  changed_when: false
+  when: workstation_firmware_update | bool
+  tags:
+    - firmware
+
+- name: Apply firmware updates
+  ansible.builtin.command: fwupdmgr update -y
+  register: system_fwupdmgr_update
+  changed_when: "'Nothing to do' not in system_fwupdmgr_update.stdout"
+  failed_when: system_fwupdmgr_update.rc != 0 and 'Nothing to do' not in system_fwupdmgr_update.stdout
+  when: workstation_firmware_update | bool
+  tags:
+    - firmware
+
+- name: Set the machine hostname
+  ansible.builtin.hostname:
+    name: "{{ workstation_hostname }}"
+  when: workstation_hostname | length > 0
+  tags:
+    - hostname

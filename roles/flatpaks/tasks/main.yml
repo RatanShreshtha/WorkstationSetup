@@ -1,0 +1,8 @@
+---
+- name: Install Flathub applications
+  community.general.flatpak:
+    name: "{{ flatpaks_apps }}"
+    state: present
+    method: system
+  tags:
+    - flatpaks

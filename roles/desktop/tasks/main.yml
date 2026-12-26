@@ -1,0 +1,58 @@
+---
+- name: Install GNOME extensions and helper packages
+  ansible.builtin.dnf:
+    name: "{{ desktop_packages }}"
+    state: present
+  tags:
+    - desktop_pkgs
+
+- name: Configure desktop settings and enabled extensions
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+  loop: "{{ desktop_dconf }}"
+  become: true
+  become_user: "{{ user }}"
+  environment:
+    HOME: "{{ user_home }}"
+  tags:
+    - dconf
+
+- name: Create the autostart directory
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/autostart"
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0755"
+  tags:
+    - autostart
+
+- name: Stop GNOME Software from starting at login
+  ansible.builtin.copy:
+    src: /usr/share/applications/org.gnome.Software.desktop
+    dest: "{{ user_home }}/.config/autostart/org.gnome.Software.desktop"
+    remote_src: true
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0644"
+  tags:
+    - autostart
+
+- name: Mark the GNOME Software autostart entry disabled
+  ansible.builtin.lineinfile:
+    path: "{{ user_home }}/.config/autostart/org.gnome.Software.desktop"
+    line: "X-GNOME-Autostart-enabled=false"
+    state: present
+  tags:
+    - autostart
+
+- name: Allow GSConnect on the local network
+  ansible.posix.firewalld:
+    service: kdeconnect
+    permanent: true
+    immediate: true
+    state: enabled
+  tags:
+    - firewall

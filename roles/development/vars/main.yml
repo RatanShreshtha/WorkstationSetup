@@ -1,2 +1,64 @@
 ---
-vscode_gpgkey_url: "https://packages.microsoft.com/keys/microsoft.asc"
+development_dev_deps:
+  - zlib-ng-compat.i686
+  - ncurses-libs.i686
+  - bzip2-libs.i686
+  - glibc.i686
+  - glibc-devel.i686
+  - libstdc++.i686
+  - zlib-ng-compat-devel.i686
+  - ncurses-devel.i686
+  - libX11-devel.i686
+  - libXrender.i686
+  - libXrandr.i686
+  - "@Development Tools"
+  - "@C Development Tools and Libraries"
+  - "@Basic Desktop"
+  - python3-devel
+  - python3-pip
+  - android-tools
+  - usbutils
+  - git
+
+development_languages:
+  - nodejs
+  - golang
+  - rust
+  - cargo
+  - elixir
+  - java-25-openjdk
+
+development_cli_tools:
+  - bat
+  - btop
+  - du-dust
+  - duf
+  - eza
+  - fastfetch
+  - fd-find
+  - fzf
+  - git-delta
+  - gh
+  - hyperfine
+  - jq
+  - lazygit
+  - lsd
+  - lm_sensors
+  - mission-center
+  - ripgrep
+  - tldr
+  - tree
+  - yq
+  - zoxide
+
+development_editors:
+  - neovim
+  - ghostty
+  - alacritty
+
+development_pipx_tools:
+  - httpie
+  - isort
+  - mypy
+  - flake8
+  - black
