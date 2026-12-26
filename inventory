@@ -1,7 +1,7 @@
 # The machine the playbook configures. It runs against localhost, so there is no
 # SSH setup: you run it on the machine you want to configure.
 #
-# The VM used for the idempotency test runs this same inventory from inside the
-# VM, where host_vars/workstation.yml does not apply if the host is renamed, and
-# the all-false defaults in group_vars/all.yml keep hardware tasks off.
-workstation ansible_connection=local
+# host_vars/laptop.yml is the target laptop. A VM or any other machine needs its
+# own host entry and does not inherit those flags; group_vars/all.yml leaves every
+# hardware flag off.
+laptop ansible_connection=local

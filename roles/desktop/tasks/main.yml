@@ -37,6 +37,9 @@
     owner: "{{ user }}"
     group: "{{ user }}"
     mode: "0644"
+    # An edit under the home directory survives: only create the entry, never
+    # rewrite it, so the line below is not undone on the next run.
+    force: false
   tags:
     - autostart
 
@@ -44,6 +47,7 @@
   ansible.builtin.lineinfile:
     path: "{{ user_home }}/.config/autostart/org.gnome.Software.desktop"
     line: "X-GNOME-Autostart-enabled=false"
+    insertafter: "^\\[Desktop Entry\\]"
     state: present
   tags:
     - autostart

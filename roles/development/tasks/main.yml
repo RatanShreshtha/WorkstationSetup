@@ -13,6 +13,13 @@
   tags:
     - programming_lang
 
+- name: Install corepack for pnpm and yarn
+  ansible.builtin.dnf:
+    name: nodejs-corepack
+    state: present
+  tags:
+    - corepack
+
 - name: Install command line tools
   ansible.builtin.dnf:
     name: "{{ development_cli_tools }}"
@@ -45,10 +52,3 @@
     HOME: "{{ user_home }}"
   tags:
     - pipx
-
-- name: Enable corepack for pnpm and yarn
-  ansible.builtin.command: corepack enable
-  args:
-    creates: /usr/bin/pnpm
-  tags:
-    - corepack
