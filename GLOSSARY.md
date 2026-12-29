@@ -1,20 +1,16 @@
----
-# A "workstation" is any machine this playbook configures: the local host in
-# `inventory`, never a remote machine. The inventory host `laptop` is one
-# workstation; a test VM added to the inventory is another.
+# Glossary
 
-# A "hardware flag" is a boolean in `group_vars/all.yml` (default false) that a
-# host overrides in its `host_vars` file to switch on hardware-specific tasks.
-# Flags exist so the same playbook runs cleanly on a VM and on the laptop.
+**Workstation**: a machine this playbook configures. It is always the machine the playbook runs
+on, never a remote one.
 
-# The "target laptop" is the Dell Inspiron 16 Plus 7630 described by
-# `host_vars/laptop.yml`, the machine all hardware flags are on for. It is the
-# only workstation with a host_vars file.
+**Hardware flag**: a boolean that is false in `group_vars/all.yml` and that a `host_vars` file
+turns on for one machine. Flags let the same playbook run on a VM and on the laptop.
 
-# "RPM-first" means a package is installed from dnf whenever an enabled
-# repository has it, and from Flathub only when no RPM exists or the app is
-# already used as a Flatpak. No application is installed twice.
+**Target laptop**: the Dell Inspiron 16 Plus 7630 described by `host_vars/laptop.yml`.
 
-# A "keep/drop table" is the review surface in the spec that lists, for every
-# application the playbook could install, whether the playbook keeps it and
-# which replacement covers a dropped entry.
+**RPM-first**: a package comes from dnf whenever an enabled repository has it, and from Flathub
+only when no RPM exists or the application was already used as a Flatpak. No application is
+installed twice.
+
+**Keep/drop table**: the table in the spec that records, for each candidate application, whether
+the playbook keeps it and what replaces a dropped one.

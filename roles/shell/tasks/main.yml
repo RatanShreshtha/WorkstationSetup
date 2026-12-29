@@ -9,6 +9,22 @@
     - fish
     - starship
 
+# Each tag installs what it needs, so it also works when selected on its own.
+- name: Install git
+  ansible.builtin.dnf:
+    name: git
+    state: present
+  tags:
+    - git
+    - nvim
+
+- name: Install Neovim
+  ansible.builtin.dnf:
+    name: neovim
+    state: present
+  tags:
+    - nvim
+
 - name: Look for a script-installed starship that shadows the RPM
   ansible.builtin.stat:
     path: /usr/local/bin/starship
@@ -32,6 +48,17 @@
     shell: /usr/bin/fish
   tags:
     - fish
+
+- name: Create the user configuration directory
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config"
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: "0700"
+  tags:
+    - fish
+    - starship
 
 - name: Create the fish configuration directory
   ansible.builtin.file:
@@ -70,9 +97,10 @@
 # left alone, because re-cloning into it fails and overwriting it would destroy
 # their edits. A marker records an install in progress, so that an interrupted
 # run is finished by the next one instead of being mistaken for the user's own.
+# Any existing directory counts, so an init.vim setup is left alone too.
 - name: Look for an existing Neovim configuration
   ansible.builtin.stat:
-    path: "{{ user_home }}/.config/nvim/init.lua"
+    path: "{{ user_home }}/.config/nvim"
   register: shell_nvim_config
   tags:
     - nvim
@@ -97,6 +125,11 @@
         group: "{{ user }}"
         mode: "0644"
 
+    - name: Look for the starter's entry point
+      ansible.builtin.stat:
+        path: "{{ user_home }}/.config/nvim/init.lua"
+      register: shell_nvim_init
+
     - name: Install the LazyVim starter configuration
       ansible.builtin.git:
         repo: "{{ shell_nvim_starter_repo }}"
@@ -107,17 +140,20 @@
       become_user: "{{ user }}"
       environment:
         HOME: "{{ user_home }}"
-      when: not shell_nvim_config.stat.exists
+      when: not shell_nvim_init.stat.exists
 
+    # Only a clone made by this run: never delete a .git the user may have created.
     - name: Drop the starter's git history
       ansible.builtin.file:
         path: "{{ user_home }}/.config/nvim/.git"
         state: absent
+      when: not shell_nvim_init.stat.exists
 
     - name: Pin the plugin versions in lazy-lock.json
       ansible.builtin.copy:
         src: lazy-lock.json
         dest: "{{ user_home }}/.config/nvim/lazy-lock.json"
+        force: false
         owner: "{{ user }}"
         group: "{{ user }}"
         mode: "0644"

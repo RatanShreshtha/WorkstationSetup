@@ -51,7 +51,6 @@
 - name: Install VA-API video acceleration
   ansible.builtin.dnf:
     name:
-      - ffmpeg-libs
       - libva
       - libva-utils
       - intel-media-driver

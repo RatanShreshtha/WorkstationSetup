@@ -17,16 +17,34 @@
   tags:
     - repos
 
-# These two packages carry RPM Fusion's signing key, so they cannot be verified
-# by it beforehand. Everything installed after them is checked against the key
-# they install.
+# Fedora ships RPM Fusion's signing keys, so the release packages can be verified
+# before they are installed instead of being trusted on first download.
+- name: Install the third-party signing keys that Fedora ships
+  ansible.builtin.dnf:
+    name: distribution-gpg-keys
+    state: present
+  tags:
+    - repos
+
+- name: Trust the RPM Fusion signing keys
+  ansible.builtin.rpm_key:
+    key: >-
+      /usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-{{ item }}-fedora-{{ ansible_facts['distribution_major_version'] }}
+    state: present
+  loop:
+    - free
+    - nonfree
+  # A dry run has not installed the package that holds the key files.
+  when: not ansible_check_mode
+  tags:
+    - repos
+
 - name: Install RPM Fusion release packages
   ansible.builtin.dnf:
     name:
       - "{{ system_rpmfusion_free_release }}"
       - "{{ system_rpmfusion_nonfree_release }}"
     state: present
-    disable_gpg_check: true
   tags:
     - repos
 
@@ -83,7 +101,7 @@
 
 - name: Note whether the Fedora Flatpak remote is still enabled
   ansible.builtin.set_fact:
-    system_fedora_remote: "{{ system_flatpak_remotes.stdout_lines | select('search', '^fedora') | list | first | default('') }}"
+    system_fedora_remote: "{{ system_flatpak_remotes.stdout_lines | select('search', '^fedora(\\s|$)') | list | first | default('') }}"
   tags:
     - repos
 

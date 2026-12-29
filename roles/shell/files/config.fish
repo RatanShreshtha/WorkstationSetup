@@ -6,5 +6,5 @@ end
 # Pi
 fish_add_path "$HOME/.pi/agent/bin"
 
-# Pi
+# pipx and other per-user tools
 fish_add_path "$HOME/.local/bin"

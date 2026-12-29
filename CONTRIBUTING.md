@@ -1,12 +1,34 @@
 # Contributing
 
-When contributing to this repository, please first discuss the change you wish to make via issues. And this repository follow [ansible best practices](http://docs.ansible.com/ansible/latest/user_guide/playbooks_best_practices.html).
+Open an issue before a large change. Small fixes can go straight to a pull request.
 
-## Pull Request Process
+## Pull requests
 
-1. Fork it.
-2. Create your feature branch (`git checkout -b <feature>`).
-3. Add your files (`git add <file_1> <file2> ..... <file_n>`).
-4. Commit your changes (`git commit -am 'Add some feature'`).
-5. Push to the branch (`git push origin <feature>`).
-6. Create a new pull request.
+1. Fork the repository and branch from `master`.
+2. Make the change and run the checks below.
+3. Open a pull request against `master`. CI must pass.
+
+## Checks
+
+```sh
+ansible-playbook site.yml --syntax-check
+ansible-lint
+```
+
+[.ansible-lint](.ansible-lint) holds the playbook to the `production` profile. CI also runs a
+subset of the playbook twice in a container; see [run.yml](.github/workflows/run.yml).
+
+## Conventions
+
+- Use fully qualified module names (`ansible.builtin.dnf`).
+- A task must report `changed` only when it changed something. A second run must be clean.
+- Do not overwrite files or lists the user edits.
+- Each task tag must work on its own, apart from needing the `repos` tag first.
+- Put package lists in `roles/<role>/defaults/main.yml`, prefixed with the role name.
+- Gate hardware tasks behind a `workstation_*` flag that defaults to off.
+- Install from dnf when possible; see [the decision record](docs/adr/0001-rpm-first-packaging.md).
+- Update the [README](README.md) when behavior changes.
+
+## Secrets
+
+The repository is public. Never commit tokens, keys or passwords.

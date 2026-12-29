@@ -260,6 +260,9 @@ record of where the code went further.
 | Poll `modinfo` for the NVIDIA module | `akmods` for the newest installed kernel | After an upgrade the running kernel is not the one that will boot |
 | `X-GNOME-Autostart-enabled=false` | `Hidden=true` | systemd's autostart generator ignores the former |
 | `--check --diff` on a fresh VM | `--tags repos` first, then `--check --diff` | Check mode cannot see packages from repositories it has not added |
+| Package lists in `vars/` | In `defaults/` | `vars/` outranks `host_vars`, so no machine could override a list |
+| Home is `/home/{{ user }}` | Read from the account database | An account can live elsewhere |
+| Install the RPM Fusion release packages unverified | Verify with keys from `distribution-gpg-keys` | Fedora ships the keys, so nothing needs to be trusted on first download |
 
 ## Out of scope
 
