@@ -46,6 +46,8 @@
 - name: Install the fish configuration
   ansible.builtin.copy:
     src: config.fish
+    # Installed once: after that the file belongs to the user.
+    force: false
     dest: "{{ user_home }}/.config/fish/config.fish"
     owner: "{{ user }}"
     group: "{{ user }}"
@@ -56,6 +58,7 @@
 - name: Install the starship configuration
   ansible.builtin.copy:
     src: starship.toml
+    force: false
     dest: "{{ user_home }}/.config/starship.toml"
     owner: "{{ user }}"
     group: "{{ user }}"
@@ -65,7 +68,8 @@
 
 # The starter is installed once. An existing config belongs to the user: it is
 # left alone, because re-cloning into it fails and overwriting it would destroy
-# their edits.
+# their edits. A marker records an install in progress, so that an interrupted
+# run is finished by the next one instead of being mistaken for the user's own.
 - name: Look for an existing Neovim configuration
   ansible.builtin.stat:
     path: "{{ user_home }}/.config/nvim/init.lua"
@@ -73,50 +77,63 @@
   tags:
     - nvim
 
-- name: Install the LazyVim starter configuration
-  ansible.builtin.git:
-    repo: "{{ shell_nvim_starter_repo }}"
-    dest: "{{ user_home }}/.config/nvim"
-    depth: 1
-    version: main
-  become: true
-  become_user: "{{ user }}"
-  environment:
-    HOME: "{{ user_home }}"
-  when: not shell_nvim_config.stat.exists
+- name: Look for an unfinished Neovim install
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.nvim-setup-pending"
+  register: shell_nvim_pending
   tags:
     - nvim
 
-- name: Drop the starter's git history
-  ansible.builtin.file:
-    path: "{{ user_home }}/.config/nvim/.git"
-    state: absent
-  when: not shell_nvim_config.stat.exists
+- name: Install LazyVim
+  when: not shell_nvim_config.stat.exists or shell_nvim_pending.stat.exists
   tags:
     - nvim
+  block:
+    - name: Mark the Neovim install as in progress
+      ansible.builtin.file:
+        path: "{{ user_home }}/.nvim-setup-pending"
+        state: touch
+        owner: "{{ user }}"
+        group: "{{ user }}"
+        mode: "0644"
 
-- name: Pin the plugin versions in lazy-lock.json
-  ansible.builtin.copy:
-    src: lazy-lock.json
-    dest: "{{ user_home }}/.config/nvim/lazy-lock.json"
-    owner: "{{ user }}"
-    group: "{{ user }}"
-    mode: "0644"
-  when: not shell_nvim_config.stat.exists
-  tags:
-    - nvim
+    - name: Install the LazyVim starter configuration
+      ansible.builtin.git:
+        repo: "{{ shell_nvim_starter_repo }}"
+        dest: "{{ user_home }}/.config/nvim"
+        depth: 1
+        version: main
+      become: true
+      become_user: "{{ user }}"
+      environment:
+        HOME: "{{ user_home }}"
+      when: not shell_nvim_config.stat.exists
 
-- name: Install the pinned Neovim plugins
-  ansible.builtin.command: nvim --headless "+Lazy! restore" +qa
-  args:
-    creates: "{{ user_home }}/.local/share/nvim/lazy/lazy.nvim"
-  become: true
-  become_user: "{{ user }}"
-  environment:
-    HOME: "{{ user_home }}"
-  when: not shell_nvim_config.stat.exists
-  tags:
-    - nvim
+    - name: Drop the starter's git history
+      ansible.builtin.file:
+        path: "{{ user_home }}/.config/nvim/.git"
+        state: absent
+
+    - name: Pin the plugin versions in lazy-lock.json
+      ansible.builtin.copy:
+        src: lazy-lock.json
+        dest: "{{ user_home }}/.config/nvim/lazy-lock.json"
+        owner: "{{ user }}"
+        group: "{{ user }}"
+        mode: "0644"
+
+    - name: Install the pinned Neovim plugins
+      ansible.builtin.command: nvim --headless "+Lazy! restore" +qa
+      changed_when: true
+      become: true
+      become_user: "{{ user }}"
+      environment:
+        HOME: "{{ user_home }}"
+
+    - name: Mark the Neovim install as finished
+      ansible.builtin.file:
+        path: "{{ user_home }}/.nvim-setup-pending"
+        state: absent
 
 # Only the two keys the playbook owns are set, so aliases, delta settings and a
 # credential helper survive.

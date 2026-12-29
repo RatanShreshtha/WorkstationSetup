@@ -1,6 +1,6 @@
 ---
 # Hardware and identity flags. Every flag defaults to off, so the playbook runs
-# cleanly on a VM or an unknown machine. host_vars/workstation.yml turns on what
+# cleanly on a VM or an unknown machine. host_vars/laptop.yml turns on what
 # the target laptop actually has.
 
 workstation_nvidia: false

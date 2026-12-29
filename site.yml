@@ -9,7 +9,15 @@
   tags:
     - always
   tasks:
-    - name: Require the account to configure
+    # A run with `--tags <task tag>` skips a play's implicit fact gathering, because
+    # that implicit task carries the play's tag and not the one asked for. Gather
+    # here instead, under `always`, so facts exist whatever the tag selection.
+    - name: Gather facts
+      ansible.builtin.setup:
+      tags:
+        - always
+
+    - name: Require the account to be named
       ansible.builtin.assert:
         that:
           - user is defined
@@ -17,6 +25,12 @@
           - user | length > 0
         fail_msg: 'Pass the account to configure: -e "user=$USER"'
         quiet: true
+
+    # Without this, a mistyped name is created as a new account by the shell role.
+    - name: Require the account to exist
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ user }}"
 
 - name: Repositories, codecs and firmware
   hosts: all

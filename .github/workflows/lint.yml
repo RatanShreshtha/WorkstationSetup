@@ -13,7 +13,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Ansible
-        # The `ansible` distribution bundles community.general and ansible.posix,
+        # The `ansible` distribution bundles community.general,
         # so CI does not depend on Galaxy being reachable.
         run: pip install ansible ansible-lint
       - name: Syntax check

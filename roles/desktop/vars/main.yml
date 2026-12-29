@@ -8,7 +8,8 @@ desktop_packages:
   - gnome-shell-extension-caffeine
   - gnome-shell-extension-appindicator
   - nautilus-python
-  - python3-firewall
+  # community.general.dconf needs it.
+  - python3-psutil
 
 # UUIDs of the extensions above. Enabling them through dconf keeps the role
 # independent of a live GNOME session.
@@ -26,7 +27,11 @@ desktop_dconf:
     value: "true"
   - key: /org/gnome/desktop/interface/clock-show-weekday
     value: "true"
+
+# List settings the playbook adds to without removing what is already there.
+desktop_dconf_lists:
   - key: /org/gnome/desktop/search-providers/disabled
-    value: "['org.gnome.Software.desktop']"
+    entries:
+      - org.gnome.Software.desktop
   - key: /org/gnome/shell/enabled-extensions
-    value: "{{ desktop_extensions | to_json }}"
+    entries: "{{ desktop_extensions }}"

@@ -1,0 +1,55 @@
+name: run
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  container:
+    name: Run the hardware-free plays twice
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: fedora:45
+    env:
+      ANSIBLE_NOCOLOR: 1
+      ANSIBLE_HOST_KEY_CHECKING: "false"
+      # Everything that installs packages or writes files and needs no kernel
+      # module, systemd, GNOME session or flatpak daemon. drivers is included so
+      # the run proves its hardware flags stay off on a machine that is not the
+      # target laptop.
+      TAGS: >-
+        drivers,repos,codecs,dev_deps,programming_lang,cli_tools,editors,corepack,autostart,fish,nvim,git
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ansible and the tools the playbook calls
+        run: dnf -y install ansible git flatpak sudo
+
+      - name: Create the account the playbook configures
+        run: useradd -m tester
+
+      # A host with no host_vars file, so every hardware flag is false.
+      - name: Use a container host that is not the target laptop
+        run: echo 'ci ansible_connection=local' > /tmp/inventory-ci
+
+      - name: First run
+        run: >
+          ansible-playbook -i /tmp/inventory-ci site.yml
+          -e user=tester
+          -e workstation_git_name=CI
+          -e workstation_git_email=ci@example.com
+          --tags "$TAGS"
+
+      - name: Second run must report no changes
+        run: |
+          set -o pipefail
+          ansible-playbook -i /tmp/inventory-ci site.yml \
+            -e user=tester \
+            -e workstation_git_name=CI \
+            -e workstation_git_email=ci@example.com \
+            --tags "$TAGS" | tee /tmp/second-run.log
+          if grep -Eq 'changed=[1-9][0-9]*' /tmp/second-run.log; then
+            echo "::error::The second run changed something. A task does not converge."
+            exit 1
+          fi
+          echo "Second run converged: no task reported a change."

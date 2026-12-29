@@ -6,12 +6,27 @@
   tags:
     - update
 
+# Role vars are evaluated when the role loads, before facts exist, so anything
+# that needs the Fedora release is worked out here instead.
+- name: Work out the RPM Fusion release packages
+  ansible.builtin.set_fact:
+    system_rpmfusion_free_release: >-
+      {{ system_rpmfusion_base }}/free/fedora/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm
+    system_rpmfusion_nonfree_release: >-
+      {{ system_rpmfusion_base }}/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm
+  tags:
+    - repos
+
+# These two packages carry RPM Fusion's signing key, so they cannot be verified
+# by it beforehand. Everything installed after them is checked against the key
+# they install.
 - name: Install RPM Fusion release packages
   ansible.builtin.dnf:
     name:
       - "{{ system_rpmfusion_free_release }}"
       - "{{ system_rpmfusion_nonfree_release }}"
     state: present
+    disable_gpg_check: true
   tags:
     - repos
 
@@ -31,13 +46,22 @@
   tags:
     - repos
 
+- name: List enabled dnf repositories
+  ansible.builtin.command: dnf repolist --enabled --quiet
+  register: system_enabled_repos
+  changed_when: false
+  tags:
+    - repos
+
+# community.general.copr needs the dnf4 Python bindings, which Fedora 45 no longer
+# ships, so this asks dnf5 for the repository and checks whether it is already on.
 - name: Enable the COPR repositories that ship ghostty and starship
-  community.general.copr:
-    name: "{{ item }}"
-    state: enabled
-  loop:
-    - scottames/ghostty
-    - atim/starship
+  ansible.builtin.command: "dnf copr enable -y {{ item }}"
+  loop: "{{ system_copr_repos }}"
+  when: >-
+    ('copr:copr.fedorainfracloud.org:' ~ (item | replace('/', ':')))
+    not in system_enabled_repos.stdout
+  changed_when: true
   tags:
     - repos
 
@@ -50,16 +74,26 @@
   tags:
     - repos
 
-- name: List Flatpak remotes
-  ansible.builtin.command: flatpak remotes --columns=name
+- name: List Flatpak remotes with their options
+  ansible.builtin.command: flatpak remotes --columns=name,options
   register: system_flatpak_remotes
   changed_when: false
   tags:
     - repos
 
+- name: Note whether the Fedora Flatpak remote is still enabled
+  ansible.builtin.set_fact:
+    system_fedora_remote: "{{ system_flatpak_remotes.stdout_lines | select('search', '^fedora') | list | first | default('') }}"
+  tags:
+    - repos
+
+# A disabled remote stays in the list, with `disabled` among its options, so the
+# condition has to read the options and not just the name.
 - name: Disable the Fedora Flatpak remote in favour of Flathub
   ansible.builtin.command: flatpak remote-modify --disable fedora
-  when: "'fedora' in system_flatpak_remotes.stdout_lines"
+  when:
+    - system_fedora_remote | length > 0
+    - "'disabled' not in system_fedora_remote"
   changed_when: true
   tags:
     - repos
@@ -101,12 +135,25 @@
   tags:
     - firmware
 
-- name: Apply firmware updates
-  ansible.builtin.command: fwupdmgr update -y
-  register: system_fwupdmgr_update
-  changed_when: "'Nothing to do' not in system_fwupdmgr_update.stdout"
-  failed_when: system_fwupdmgr_update.rc != 0 and 'Nothing to do' not in system_fwupdmgr_update.stdout
+# fwupdmgr exits 2 when there is nothing to do. `update` can also exit 0 having
+# done nothing, so ask first and only update when something is waiting.
+- name: Check for firmware updates
+  ansible.builtin.command: fwupdmgr get-updates
+  register: system_firmware_updates
+  changed_when: false
+  failed_when: system_firmware_updates.rc not in [0, 2]
+  check_mode: false
   when: workstation_firmware_update | bool
+  tags:
+    - firmware
+
+# --no-reboot-check: without it, -y also answers yes to "reboot now?".
+- name: Apply firmware updates
+  ansible.builtin.command: fwupdmgr update -y --no-reboot-check
+  changed_when: true
+  when:
+    - workstation_firmware_update | bool
+    - system_firmware_updates.rc == 0
   tags:
     - firmware
 

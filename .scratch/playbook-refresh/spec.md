@@ -251,6 +251,15 @@ record of where the code went further.
 | Global `corepack enable` | `nodejs-corepack` package | The package ships the `pnpm`/`yarn` shims; `nodejs` does not ship `corepack` |
 | Install LazyVim unconditionally | Only when no config exists | Re-cloning into an existing config fails, and overwriting it destroys edits |
 | Rewrite `~/.gitconfig` from a template | Set only `user.name` and `user.email` | A template would erase aliases, delta settings and credential helpers |
+| Enable COPRs with `community.general.copr` | `dnf copr enable` | The module needs dnf4 Python bindings, which Fedora 45 no longer ships |
+| `mission-center` as an RPM | `io.missioncenter.MissionCenter` Flatpak | Fedora 45 has no `mission-center` package |
+| CI runs only `--syntax-check` and `ansible-lint` | Also runs the hardware-free tags twice in a container | Lint cannot catch a task that fails or never converges |
+| Open the firewall for GSConnect | No task | The default `FedoraWorkstation` zone already allows ports 1714-1764 |
+| "No window effects" dconf defaults | Left unset | The target laptop does not set them |
+| Replace dconf list settings | Add missing entries only | A replace disabled extensions the user had enabled |
+| Poll `modinfo` for the NVIDIA module | `akmods` for the newest installed kernel | After an upgrade the running kernel is not the one that will boot |
+| `X-GNOME-Autostart-enabled=false` | `Hidden=true` | systemd's autostart generator ignores the former |
+| `--check --diff` on a fresh VM | `--tags repos` first, then `--check --diff` | Check mode cannot see packages from repositories it has not added |
 
 ## Out of scope
 

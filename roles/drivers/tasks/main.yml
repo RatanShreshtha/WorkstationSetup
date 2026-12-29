@@ -1,6 +1,6 @@
 ---
 # Hardware steps are gated by the flags in group_vars/all.yml and
-# host_vars/workstation.yml, so this role is a no-op on a VM.
+# host_vars/laptop.yml, so this role is a no-op on a VM.
 
 - name: Install the NVIDIA driver and CUDA support
   ansible.builtin.dnf:
@@ -14,14 +14,37 @@
   tags:
     - nvidia
 
-- name: Wait for the NVIDIA kernel module to build
-  ansible.builtin.command: modinfo -F version nvidia
-  register: drivers_nvidia_module
-  until: drivers_nvidia_module.rc == 0
-  retries: 60
-  delay: 10
+# The system role may have installed a newer kernel that is not running yet, so
+# the module is built and checked for the newest installed kernel, not this one.
+- name: Find the newest installed kernel
+  ansible.builtin.shell: >-
+    set -o pipefail &&
+    rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort -V | tail -n 1
+  register: drivers_newest_kernel
   changed_when: false
+  check_mode: false
   when: workstation_nvidia | bool
+  tags:
+    - nvidia
+
+# akmods waits for any build the package install already started, and does
+# nothing when the module is there.
+- name: Build the NVIDIA kernel module
+  ansible.builtin.command: "akmods --kernels {{ drivers_newest_kernel.stdout }}"
+  register: drivers_akmods
+  changed_when: "'Building' in drivers_akmods.stdout"
+  when:
+    - workstation_nvidia | bool
+    - not ansible_check_mode
+  tags:
+    - nvidia
+
+- name: Confirm the NVIDIA kernel module exists
+  ansible.builtin.command: "modinfo -k {{ drivers_newest_kernel.stdout }} -F version nvidia"
+  changed_when: false
+  when:
+    - workstation_nvidia | bool
+    - not ansible_check_mode
   tags:
     - nvidia
 
@@ -66,7 +89,7 @@
     enabled: true
   loop:
     - thermald
-    - intel-lpmd
+    - intel_lpmd
     - irqbalance
   when: workstation_laptop | bool
   tags:

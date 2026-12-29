@@ -4,7 +4,7 @@ if status is-interactive
 end
 
 # Pi
-fish_add_path "/home/ratanshreshtha/.pi/agent/bin"
+fish_add_path "$HOME/.pi/agent/bin"
 
 # Pi
 fish_add_path "$HOME/.local/bin"

@@ -44,3 +44,4 @@ flatpaks_apps:
   - org.nickvision.tubeconverter
   - re.sonny.Tangram
   - com.github.geigi.cozy
+  - io.missioncenter.MissionCenter

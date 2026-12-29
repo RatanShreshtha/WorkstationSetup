@@ -1,6 +1,6 @@
 ---
 system_rpmfusion_base: "https://mirrors.rpmfusion.org"
-system_fedora_release: "{{ ansible_facts['distribution_major_version'] }}"
 system_flathub_repo_url: "https://dl.flathub.org/repo/flathub.flatpakrepo"
-system_rpmfusion_free_release: "{{ system_rpmfusion_base }}/free/fedora/rpmfusion-free-release-{{ system_fedora_release }}.noarch.rpm"
-system_rpmfusion_nonfree_release: "{{ system_rpmfusion_base }}/nonfree/fedora/rpmfusion-nonfree-release-{{ system_fedora_release }}.noarch.rpm"
+system_copr_repos:
+  - scottames/ghostty
+  - atim/starship

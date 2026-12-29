@@ -13,7 +13,6 @@ development_dev_deps:
   - libXrandr.i686
   - "@Development Tools"
   - "@C Development Tools and Libraries"
-  - "@Basic Desktop"
   - python3-devel
   - python3-pip
   - android-tools
@@ -44,7 +43,6 @@ development_cli_tools:
   - lazygit
   - lsd
   - lm_sensors
-  - mission-center
   - ripgrep
   - tldr
   - tree
