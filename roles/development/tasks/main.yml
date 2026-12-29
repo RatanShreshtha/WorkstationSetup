@@ -46,6 +46,8 @@
     name: "{{ item }}"
     state: present
   loop: "{{ development_pipx_tools }}"
+  # The module runs pipx even in check mode, where it may not be installed yet.
+  when: not ansible_check_mode
   become: true
   become_user: "{{ user }}"
   environment:

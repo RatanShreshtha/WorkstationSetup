@@ -20,7 +20,7 @@ The design decisions behind the layout are in
 - Ansible, git and flatpak:
 
 ```sh
-sudo dnf install ansible git flatpak
+sudo dnf install ansible git flatpak python3-psutil
 ```
 
 ## Quick start
@@ -35,9 +35,12 @@ ansible-playbook -i inventory site.yml -K -v -e "user=$USER"
 - `-e "user=..."` is **required**. It is the account whose shell, dotfiles and desktop settings
   are configured, so run the playbook as that same user.
 
-A full run downloads a lot of packages and takes a while. Check what would change first:
+A full run downloads a lot of packages and takes a while. To see what would change first, add
+the repositories and then do a dry run. Without that first step `--check` fails on a fresh
+machine, because a dry run cannot find packages from repositories that are not there yet.
 
 ```sh
+ansible-playbook -i inventory site.yml -K -e "user=$USER" --tags repos
 ansible-playbook -i inventory site.yml -K -e "user=$USER" --check --diff
 ```
 
@@ -49,7 +52,7 @@ has:
 
 | Flag | Effect |
 | --- | --- |
-| `workstation_nvidia` | `akmod-nvidia`, CUDA, power management, and waits for the kernel module to build |
+| `workstation_nvidia` | `akmod-nvidia`, CUDA, power management, and builds the kernel module for the newest installed kernel |
 | `workstation_intel_gpu` | VA-API acceleration: `intel-media-driver`, `libva` |
 | `workstation_fingerprint` | `fprintd` and PAM integration |
 | `workstation_laptop` | `thermald`, `intel-lpmd`, `irqbalance` |
@@ -93,11 +96,11 @@ ansible-playbook -i inventory site.yml -K -e "user=$USER" --skip-tags "flatpaks"
 | Role / play tag | Task tags | What it does |
 | --- | --- | --- |
 | `system` | `update`, `repos`, `codecs`, `firmware`, `hostname` | Upgrades all dnf packages; installs the RPM Fusion release packages and appstream data, the `ghostty` and `starship` COPRs, and Flathub (disabling the Fedora Flatpak remote); swaps in full FFmpeg, adds the multimedia groups and OpenH264; optionally runs firmware updates; sets the hostname. |
-| `drivers` | `nvidia`, `vaapi`, `fingerprint`, `power` | NVIDIA driver plus CUDA and power packages (waits for the kernel module), Intel VA-API, `fprintd`, and laptop power services. Each is gated by a hardware flag. |
+| `drivers` | `nvidia`, `vaapi`, `fingerprint`, `power` | NVIDIA driver plus CUDA and power packages (builds the kernel module), Intel VA-API, `fprintd`, and laptop power services. Each is gated by a hardware flag. |
 | `development` | `dev_deps`, `programming_lang`, `cli_tools`, `editors`, `pipx`, `corepack` | 32-bit compat libraries, the development package groups, Node.js, Go, Rust, Elixir, Java 25, the command line tools (`bat`, `eza`, `ripgrep`, `fzf`, `lazygit`, `gh`, …), terminals and Neovim, pipx-managed Python tools, and corepack for pnpm/yarn. |
 | `apps` | `apps` | Desktop applications packaged for Fedora (`mediawriter`, `papers`, `ptyxis`, LibreOffice, `7zip`, `yt-dlp`, hunspell dictionaries, …). |
 | `flatpaks` | `flatpaks` | GUI applications with no Fedora package, or already used as Flatpaks (VS Code, Zed, GIMP, Inkscape, Blender, FreeCAD, VLC, Signal, Bitwarden, …). |
-| `desktop` | `desktop_pkgs`, `dconf`, `autostart`, `firewall` | GNOME extensions from RPM, a curated dconf set (enabled extensions, battery percentage, weekday clock, no GNOME Software search results), GNOME Software kept out of autostart, and the firewall opened for GSConnect. |
+| `desktop` | `desktop_pkgs`, `dconf`, `autostart` | GNOME extensions from RPM, a curated dconf set (enabled extensions, battery percentage, weekday clock, no GNOME Software search results), with the extensions and search settings you added yourself left in place, and GNOME Software kept out of autostart. |
 | `shell` | `fish`, `starship`, `nvim`, `git` | fish as the login shell, `config.fish`, `starship.toml`, LazyVim with pinned plugins from `lazy-lock.json`, and `~/.gitconfig`. |
 
 Packaging rule: an application comes from dnf when a repository has it, and from Flathub only
@@ -111,6 +114,10 @@ ansible-lint
 ```
 
 Both run in CI on every push and pull request ([.github/workflows/lint.yml](.github/workflows/lint.yml)).
+
+CI also runs the parts that need no hardware, GNOME session or systemd twice in a Fedora 45
+container, and fails if the second run changes anything
+([.github/workflows/run.yml](.github/workflows/run.yml)).
 
 For a real test, add the VM as its own host in `inventory`, run `--check --diff`, then the real
 run, then a second run that must report `changed=0`. The VM has no `host_vars` entry, so every
@@ -129,7 +136,7 @@ roles/
   development/                  # toolchain, languages, CLI tools, pipx, corepack
   apps/                         # RPM desktop applications
   flatpaks/                     # Flathub applications
-  desktop/                      # GNOME packages, dconf, autostart, firewall
+  desktop/                      # GNOME packages, dconf, autostart
   shell/                        # fish, starship, nvim, git
 docs/adr/                       # decisions with trade-offs
 ```
@@ -141,6 +148,8 @@ To add software, add it to the `vars/main.yml` list of the right role: `apps_pac
 
 - **The dotfiles reflect one machine.** `config.fish`, `starship.toml` and `lazy-lock.json` are
   copied from the target laptop, so they carry its terminal setup rather than a generic default.
+- **Dotfiles are installed once.** An existing `config.fish`, `starship.toml` or Neovim config is
+  never overwritten. To take the repository's version again, delete the file and re-run.
 - **The `ghostty` config is not managed.** It is generated by [Gogh](https://github.com/Gogh-Co/Gogh)
   and references a theme directory, so the role installs the package and leaves the file alone.
 - **Flatpak installs need network access to Flathub** and take a while on a fresh machine; the
