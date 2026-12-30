@@ -26,6 +26,11 @@ development_languages:
   - cargo
   - elixir
   - java-25-openjdk
+  - uv
+  - ruff
+  - ty
+  - lua
+  - luarocks
 
 development_cli_tools:
   - bat

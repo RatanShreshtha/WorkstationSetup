@@ -6,6 +6,7 @@
 workstation_nvidia: false
 workstation_intel_gpu: false
 workstation_fingerprint: false
+workstation_hp_printer: false
 workstation_laptop: false
 workstation_firmware_update: false
 

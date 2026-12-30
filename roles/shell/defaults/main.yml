@@ -1,2 +1,11 @@
 ---
+# Glyphs for starship and lsd. Any Terra *-nerd-fonts package can be added.
+shell_fonts:
+  - jetbrainsmono-nerd-fonts
+  - nerdfontssymbolsonly-nerd-fonts
+shell_git_delta:
+  - name: core.pager
+    value: delta
+  - name: interactive.diffFilter
+    value: delta --color-only
 shell_nvim_starter_repo: "https://github.com/LazyVim/starter"

@@ -20,6 +20,14 @@
   tags:
     - corepack
 
+# The package only reserves the pnpm and yarn paths; this creates the commands.
+- name: Enable the pnpm and yarn shims
+  ansible.builtin.command:
+    cmd: /usr/bin/corepack enable
+    creates: /usr/bin/pnpm
+  tags:
+    - corepack
+
 - name: Install command line tools
   ansible.builtin.dnf:
     name: "{{ development_cli_tools }}"

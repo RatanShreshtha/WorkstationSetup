@@ -83,6 +83,40 @@
   tags:
     - repos
 
+# Terra carries OpenLogi and the Nerd Fonts. Its release package ships the repo
+# file and keys, so the first install takes the key over HTTPS from Terra itself.
+- name: Add the Terra repository
+  ansible.builtin.command: >-
+    dnf install -y
+    --repofrompath=terra,{{ system_terra_url }}{{ ansible_facts['distribution_major_version'] }}
+    --setopt=terra.pkg_gpgcheck=1
+    --setopt=terra.gpgkey={{ system_terra_url }}{{ ansible_facts['distribution_major_version'] }}/key.asc
+    terra-release
+  args:
+    creates: /usr/share/dnf5/repos.d/terra.repo
+  tags:
+    - repos
+
+- name: Create the dnf repository override directory
+  ansible.builtin.file:
+    path: /etc/dnf/repos.override.d
+    state: directory
+    mode: "0755"
+  tags:
+    - repos
+
+# A higher number is a lower priority: Terra only supplies what no other enabled
+# repository has, so it never replaces a Fedora, RPM Fusion or COPR package.
+- name: Rank Terra below the other repositories
+  ansible.builtin.copy:
+    dest: /etc/dnf/repos.override.d/50-workstation-terra.repo
+    content: |
+      [terra]
+      priority=200
+    mode: "0644"
+  tags:
+    - repos
+
 - name: Enable the Flathub remote
   community.general.flatpak_remote:
     name: flathub

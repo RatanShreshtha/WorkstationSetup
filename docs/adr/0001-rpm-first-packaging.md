@@ -30,6 +30,9 @@ binaries, and a Flatpak command line tool would not.
   recorded per application rather than assumed from what the repositories carry.
 - The COPR repositories for `ghostty` and `starship` become a playbook dependency. A COPR is a
   smaller trust surface than a Flatpak runtime per application, but larger than plain Fedora.
+- Terra is also a dependency, for OpenLogi and the Nerd Fonts. It overlaps with Fedora, so it is
+  ranked below every other repository. Applications already in use as Flatpaks stay Flatpaks even
+  where Terra has an RPM.
 - The playbook gains an ordering constraint: repositories must be enabled before any package
   task, which is why `system` runs first.
 - Reversing this decision later means rewriting every package task and reconciling applications
