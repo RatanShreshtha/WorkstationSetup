@@ -13,4 +13,5 @@ workstation_hostname: ""
 workstation_git_name: ""
 workstation_git_email: ""
 
-user_home: "/home/{{ user }}"
+# Read from the account database (see site.yml), so a home outside /home works.
+user_home: "{{ ansible_facts['getent_passwd'][user][4] }}"

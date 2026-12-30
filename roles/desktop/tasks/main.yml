@@ -6,6 +6,14 @@
   tags:
     - desktop_pkgs
 
+- name: Install what the dconf module needs
+  ansible.builtin.dnf:
+    name: python3-psutil
+    state: present
+  tags:
+    - desktop_pkgs
+    - dconf
+
 - name: Configure desktop settings
   community.general.dconf:
     key: "{{ item.key }}"

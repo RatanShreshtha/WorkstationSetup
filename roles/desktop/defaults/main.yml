@@ -8,8 +8,6 @@ desktop_packages:
   - gnome-shell-extension-caffeine
   - gnome-shell-extension-appindicator
   - nautilus-python
-  # community.general.dconf needs it.
-  - python3-psutil
 
 # UUIDs of the extensions above. Enabling them through dconf keeps the role
 # independent of a live GNOME session.
