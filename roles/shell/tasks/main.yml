@@ -9,6 +9,13 @@
     - fish
     - starship
 
+- name: Install Nerd Fonts
+  ansible.builtin.dnf:
+    name: "{{ shell_fonts }}"
+    state: present
+  tags:
+    - fonts
+
 # Each tag installs what it needs, so it also works when selected on its own.
 - name: Install git
   ansible.builtin.dnf:
@@ -18,9 +25,13 @@
     - git
     - nvim
 
+# LazyVim builds its syntax parsers with tree-sitter and a C compiler.
 - name: Install Neovim
   ansible.builtin.dnf:
-    name: neovim
+    name:
+      - neovim
+      - tree-sitter-cli
+      - gcc
     state: present
   tags:
     - nvim
@@ -190,5 +201,42 @@
   when:
     - workstation_git_name | length > 0
     - workstation_git_email | length > 0
+  tags:
+    - git
+
+- name: Install delta
+  ansible.builtin.dnf:
+    name: git-delta
+    state: present
+  tags:
+    - git
+
+# Set only when unset, so a pager chosen by the user is kept.
+- name: Read the git pager settings
+  community.general.git_config_info:
+    name: "{{ item.name }}"
+    scope: global
+  loop: "{{ shell_git_delta }}"
+  register: shell_git_current
+  become: true
+  become_user: "{{ user }}"
+  environment:
+    HOME: "{{ user_home }}"
+  tags:
+    - git
+
+- name: Use delta for git diffs
+  community.general.git_config:
+    name: "{{ item.item.name }}"
+    value: "{{ item.item.value }}"
+    scope: global
+  loop: "{{ shell_git_current.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.config_value | default('') | length == 0
+  become: true
+  become_user: "{{ user }}"
+  environment:
+    HOME: "{{ user_home }}"
   tags:
     - git

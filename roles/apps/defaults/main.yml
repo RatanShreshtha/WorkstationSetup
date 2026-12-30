@@ -17,3 +17,10 @@ apps_packages:
   - hunspell-en
   - hunspell-hi
   - ibus-typing-booster
+  - distrobox
+  - ollama
+  - tailscale
+  - nextcloud-client
+  - onionshare
+  # From Terra.
+  - OpenLogi

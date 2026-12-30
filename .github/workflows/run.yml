@@ -27,7 +27,7 @@ jobs:
       # the run proves its hardware flags stay off on a machine that is not the
       # target laptop.
       TAGS: >-
-        drivers,repos,codecs,dev_deps,programming_lang,cli_tools,editors,corepack,pipx,desktop_pkgs,dconf,autostart,fish,starship,nvim,git
+        drivers,repos,codecs,dev_deps,programming_lang,cli_tools,editors,corepack,pipx,fonts,desktop_pkgs,dconf,autostart,fish,starship,nvim,git
     steps:
       - uses: actions/checkout@v7
 
@@ -48,6 +48,9 @@ jobs:
           -e workstation_git_name=CI
           -e workstation_git_email=ci@example.com
           --tags "$TAGS"
+
+      - name: Every listed package and Flathub ID must exist
+        run: bash .github/check-packages.sh
 
       - name: Second run must report no changes
         run: |

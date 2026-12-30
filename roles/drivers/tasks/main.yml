@@ -70,6 +70,16 @@
   tags:
     - fingerprint
 
+- name: Install HP printer and scanner support
+  ansible.builtin.dnf:
+    name:
+      - hplip
+      - hplip-gui
+    state: present
+  when: workstation_hp_printer | bool
+  tags:
+    - printer
+
 - name: Install laptop power management
   ansible.builtin.dnf:
     name:

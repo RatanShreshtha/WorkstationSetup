@@ -3,6 +3,8 @@
 workstation_nvidia: true
 workstation_intel_gpu: true
 workstation_fingerprint: true
+# HP Smart Tank all-in-one.
+workstation_hp_printer: true
 workstation_laptop: true
 # Firmware updates may need a reboot, so enable this deliberately:
 #   ansible-playbook ... --tags firmware -e workstation_firmware_update=true

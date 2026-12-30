@@ -45,3 +45,8 @@ flatpaks_apps:
   - re.sonny.Tangram
   - com.github.geigi.cozy
   - io.missioncenter.MissionCenter
+  - org.gnome.Podcasts
+  - com.github.johnfactotum.Foliate
+  - com.github.donadigo.appeditor
+  # Marked end-of-life on Flathub: it installs, but gets no more updates.
+  - com.github.calo001.fondo

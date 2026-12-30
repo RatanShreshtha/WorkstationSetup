@@ -1,6 +1,13 @@
 ---
 system_rpmfusion_base: "https://mirrors.rpmfusion.org"
 system_flathub_repo_url: "https://dl.flathub.org/repo/flathub.flatpakrepo"
+system_terra_url: "https://repos.fyralabs.com/terra"
+# The only package names dnf may take from Terra.
+system_terra_packages:
+  - terra-release
+  - terra-gpg-keys
+  - OpenLogi
+  - "*-nerd-fonts"
 system_copr_repos:
   - scottames/ghostty
   - atim/starship

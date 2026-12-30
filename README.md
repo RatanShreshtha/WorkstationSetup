@@ -1,7 +1,7 @@
 # Workstation Setup
 
 An Ansible playbook that turns a fresh Fedora Workstation install into a machine you can work on
-every day. It enables RPM Fusion, Flathub and two COPRs, installs drivers, media codecs,
+every day. It enables RPM Fusion, Flathub, Terra and two COPRs, installs drivers, media codecs,
 development tooling and applications, then configures GNOME and your shell.
 
 It configures the machine it runs on, so there is no SSH setup.
@@ -96,13 +96,13 @@ Roles run in this order.
 
 | Role | Task tags | What it does |
 | --- | --- | --- |
-| `system` | `update`, `repos`, `codecs`, `firmware`, `hostname` | Upgrades all packages. Adds RPM Fusion (signature checked), the `ghostty` and `starship` COPRs and Flathub, and disables the Fedora Flatpak remote. Installs full FFmpeg and multimedia codecs. Optionally updates firmware. Sets the hostname. |
-| `drivers` | `nvidia`, `vaapi`, `fingerprint`, `power` | NVIDIA driver and CUDA, Intel VA-API, `fprintd`, laptop power services. Each depends on a hardware flag. |
-| `development` | `dev_deps`, `programming_lang`, `cli_tools`, `editors`, `pipx`, `corepack` | Build toolchain and 32-bit libraries, Node.js, Go, Rust, Elixir, Java 25, command line tools, Neovim and terminals, Python tools through pipx, pnpm and yarn through corepack. |
-| `apps` | `apps` | Desktop applications from Fedora's repositories. |
+| `system` | `update`, `repos`, `codecs`, `firmware`, `hostname` | Upgrades all packages. Adds RPM Fusion (signature checked), the `ghostty` and `starship` COPRs, Terra and Flathub, and disables the Fedora Flatpak remote. Installs full FFmpeg and multimedia codecs. Optionally updates firmware. Sets the hostname. |
+| `drivers` | `nvidia`, `vaapi`, `fingerprint`, `printer`, `power` | NVIDIA driver and CUDA, Intel VA-API, `fprintd`, HP printing and scanning, laptop power services. Each depends on a hardware flag. |
+| `development` | `dev_deps`, `programming_lang`, `cli_tools`, `editors`, `pipx`, `corepack` | Build toolchain and 32-bit libraries, Node.js, Go, Rust, Elixir, Java 25, uv, ruff, ty, Lua and LuaRocks, command line tools, Neovim and terminals, Python tools through pipx, pnpm and yarn through corepack. |
+| `apps` | `apps` | Applications from dnf, including Distrobox, OpenLogi, Ollama and Tailscale. Enables the last two as services. |
 | `flatpaks` | `flatpaks` | Applications from Flathub. |
 | `desktop` | `desktop_pkgs`, `dconf`, `autostart` | GNOME extensions, battery percentage, weekday in the clock, GNOME Software removed from search and autostart. |
-| `shell` | `fish`, `starship`, `nvim`, `git` | fish as login shell, fish and starship configuration, LazyVim, git identity. |
+| `shell` | `fonts`, `fish`, `starship`, `nvim`, `git` | Nerd Fonts, fish as login shell, fish and starship configuration, zoxide and fzf in fish, LazyVim, git identity, delta as the git pager. |
 
 The package lists are in each role's `defaults/main.yml`.
 
@@ -121,7 +121,7 @@ Running the playbook again is safe. It upgrades packages and fills in what is mi
 | Neovim | LazyVim is installed only when `~/.config/nvim` does not exist. An interrupted install resumes on the next run. |
 | GNOME extensions and search providers | The playbook's entries are added. Yours stay. |
 | Battery percentage, weekday in clock | Set on every run. |
-| `~/.gitconfig` | Only `user.name` and `user.email` are set, when both are configured. |
+| `~/.gitconfig` | `user.name` and `user.email` are set when both are configured. `core.pager` and `interactive.diffFilter` are set to delta only when unset. |
 | Login shell | Set to fish on every run. |
 | GNOME Software autostart | `~/.config/autostart/org.gnome.Software.desktop` is written on every run. |
 | `/usr/local/bin/starship` | Removed, because it would shadow the packaged `starship`. |
@@ -138,6 +138,7 @@ overrides them for one machine.
 | `workstation_nvidia` | NVIDIA driver and CUDA; builds the module for the newest installed kernel |
 | `workstation_intel_gpu` | `intel-media-driver`, `libva` and tools |
 | `workstation_fingerprint` | `fprintd` and `fprintd-pam` |
+| `workstation_hp_printer` | `hplip` and `hplip-gui` |
 | `workstation_laptop` | `thermald`, `intel-lpmd`, `irqbalance` |
 | `workstation_firmware_update` | Applies pending firmware updates; never reboots by itself |
 | `workstation_hostname` | Sets the hostname when not empty |
@@ -166,6 +167,21 @@ sudo reboot                                                  # then pick "Enroll
 fprintd-enroll -f right-index-finger
 ```
 
+**Printer.** For the HP Smart Tank, add it in GNOME Settings → Printers, or run `hp-setup`.
+
+**Tailscale.** Sign in with `sudo tailscale up`.
+
+**OpenLogi.** Start its agent for your user: `systemctl --user enable --now openlogi-agent.service`.
+
+**Not packaged.** The playbook does not install these, because none comes from a repository it
+trusts. Follow each project's instructions:
+
+- [Anycubic Slicer Next](https://wiki.anycubic.com/en/software-and-app/anycubic-slicer-next-linux)
+  (official builds target Ubuntu 24.04, so use Distrobox)
+- [KX-Bridge](https://gitea.it-drui.de/viewit/KX-Bridge-Release)
+- [zgrok](https://zgrok.io/docs/installation)
+- [Gogh](https://github.com/Gogh-Co/Gogh), for terminal colour themes
+
 **Firmware.** Updates are opt-in because some need a reboot:
 
 ```sh
@@ -186,7 +202,7 @@ ansible-playbook site.yml -K -e "user=$USER" --tags drivers,codecs
 ansible-playbook site.yml -K -e "user=$USER" --skip-tags flatpaks
 ```
 
-`codecs`, `nvidia`, `vaapi`, `editors`, `fish`, `starship` and `flatpaks` need the repositories.
+`codecs`, `nvidia`, `vaapi`, `editors`, `fonts`, `apps`, `fish`, `starship` and `flatpaks` need the repositories.
 On a machine that has never run the playbook, add `repos` to the tags.
 
 ## Troubleshooting
@@ -208,8 +224,9 @@ ansible-lint
 
 [lint.yml](.github/workflows/lint.yml) runs both. [run.yml](.github/workflows/run.yml) runs the
 parts that need no hardware or systemd twice in a Fedora 45 container, and fails if the second run
-changes anything. Both run on pull requests and on pushes to `master`. CI does not cover hardware,
-a live GNOME session or the Flatpak and RPM application lists.
+changes anything. It also checks that every listed package and Flathub ID exists. Both run on pull
+requests and on pushes to `master`. CI does not cover hardware, a live GNOME session or installing the
+application lists.
 
 To test everything except hardware, use a Fedora Workstation VM as
 [another machine](#running-on-another-machine): preview, run, then run again. With `--skip-tags

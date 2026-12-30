@@ -8,3 +8,20 @@
     state: present
   tags:
     - apps
+
+- name: Enable the Tailscale and Ollama services
+  ansible.builtin.systemd_service:
+    name: "{{ item.unit }}"
+    state: started
+    enabled: true
+  loop:
+    - package: tailscale
+      unit: tailscaled
+    - package: ollama
+      unit: ollama
+  # A dry run on a fresh machine has not installed the units yet.
+  when:
+    - item.package in apps_packages
+    - not ansible_check_mode
+  tags:
+    - apps
