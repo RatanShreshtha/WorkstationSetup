@@ -105,14 +105,14 @@
   tags:
     - repos
 
-# A higher number is a lower priority: Terra only supplies what no other enabled
-# repository has, so it never replaces a Fedora, RPM Fusion or COPR package.
-- name: Rank Terra below the other repositories
+# Terra overlaps the other repositories, and its split packages can collide with
+# theirs (ghostty-terminfo with the COPR ghostty), so only the listed names are visible.
+- name: Limit Terra to the packages taken from it
   ansible.builtin.copy:
     dest: /etc/dnf/repos.override.d/50-workstation-terra.repo
     content: |
       [terra]
-      priority=200
+      includepkgs={{ system_terra_packages | join(',') }}
     mode: "0644"
   tags:
     - repos

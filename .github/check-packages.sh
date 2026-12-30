@@ -22,7 +22,8 @@ for package in $(list roles/{apps,desktop,development,shell}/defaults/main.yml |
   fi
 done
 
-flathub=$(flatpak remote-ls flathub --app --columns=application)
+# --all includes end-of-life apps, which still install.
+flathub=$(flatpak remote-ls flathub --app --all --columns=application)
 for app in $(list roles/flatpaks/defaults/main.yml); do
   if ! grep -qxF "$app" <<<"$flathub"; then
     echo "::error::No Flathub application named $app"
