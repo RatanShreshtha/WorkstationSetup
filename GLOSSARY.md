@@ -11,6 +11,3 @@ turns on for one machine. Flags let the same playbook run on a VM and on the lap
 **RPM-first**: a package comes from dnf whenever an enabled repository has it, and from Flathub
 only when no RPM exists or the application was already used as a Flatpak. No application is
 installed twice.
-
-**Keep/drop table**: the table in the spec that records, for each candidate application, whether
-the playbook keeps it and what replaces a dropped one.

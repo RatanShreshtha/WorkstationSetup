@@ -24,7 +24,8 @@ subset of the playbook twice in a container; see [run.yml](.github/workflows/run
 - A task must report `changed` only when it changed something. A second run must be clean.
 - Do not overwrite files or lists the user edits.
 - Each task tag must work on its own, apart from needing the `repos` tag first.
-- Put package lists in `roles/<role>/defaults/main.yml`, prefixed with the role name.
+- Put package lists in `roles/<role>/defaults/main.yml`, named `<role>_..._packages`. CI finds
+  dnf names by that suffix.
 - Gate hardware tasks behind a `workstation_*` flag that defaults to off.
 - Install from dnf when possible; see [the decision record](docs/adr/0001-rpm-first-packaging.md).
 - Update the [README](README.md) when behavior changes.

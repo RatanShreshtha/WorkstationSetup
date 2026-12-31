@@ -4,11 +4,7 @@
 
 - name: Install the NVIDIA driver and CUDA support
   ansible.builtin.dnf:
-    name:
-      - akmod-nvidia
-      - xorg-x11-drv-nvidia-cuda
-      - xorg-x11-drv-nvidia-power
-      - nvidia-settings
+    name: "{{ drivers_nvidia_packages }}"
     state: present
   when: workstation_nvidia | bool
   tags:
@@ -50,11 +46,7 @@
 
 - name: Install VA-API video acceleration
   ansible.builtin.dnf:
-    name:
-      - libva
-      - libva-utils
-      - intel-media-driver
-      - libva-intel-driver
+    name: "{{ drivers_vaapi_packages }}"
     state: present
   when: workstation_intel_gpu | bool
   tags:
@@ -62,9 +54,7 @@
 
 - name: Install the fingerprint reader driver
   ansible.builtin.dnf:
-    name:
-      - fprintd
-      - fprintd-pam
+    name: "{{ drivers_fingerprint_packages }}"
     state: present
   when: workstation_fingerprint | bool
   tags:
@@ -72,9 +62,7 @@
 
 - name: Install HP printer and scanner support
   ansible.builtin.dnf:
-    name:
-      - hplip
-      - hplip-gui
+    name: "{{ drivers_printer_packages }}"
     state: present
   when: workstation_hp_printer | bool
   tags:
@@ -82,10 +70,7 @@
 
 - name: Install laptop power management
   ansible.builtin.dnf:
-    name:
-      - thermald
-      - intel-lpmd
-      - irqbalance
+    name: "{{ drivers_power_packages }}"
     state: present
   when: workstation_laptop | bool
   tags:
@@ -100,6 +85,9 @@
     - thermald
     - intel_lpmd
     - irqbalance
-  when: workstation_laptop | bool
+  # A dry run on a fresh machine has not installed the units yet.
+  when:
+    - workstation_laptop | bool
+    - not ansible_check_mode
   tags:
     - power

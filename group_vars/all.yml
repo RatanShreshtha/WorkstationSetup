@@ -16,3 +16,5 @@ workstation_git_email: ""
 
 # Read from the account database (see site.yml), so a home outside /home works.
 user_home: "{{ ansible_facts['getent_passwd'][user][4] }}"
+# The primary group is not always named after the user.
+user_group: "{{ ansible_facts['getent_passwd'][user][2] }}"

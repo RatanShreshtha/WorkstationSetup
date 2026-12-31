@@ -1,24 +1,24 @@
 ---
 desktop_packages:
-  - gnome-shell-extension-dash-to-dock
-  - gnome-shell-extension-gsconnect
-  - gnome-shell-extension-background-logo
-  - gnome-shell-extension-just-perfection
-  - gnome-shell-extension-blur-my-shell
-  - gnome-shell-extension-caffeine
-  - gnome-shell-extension-appindicator
   - nautilus-python
 
-# UUIDs of the extensions above. Enabling them through dconf keeps the role
-# independent of a live GNOME session.
-desktop_extensions:
-  - dash-to-dock@micxgx.gmail.com
-  - gsconnect@andyholmes.github.io
-  - background-logo@fedorahosted.org
-  - just-perfection-desktop@just-perfection
-  - blur-my-shell@aunetx
-  - caffeine@patapon.info
-  - appindicatorsupport@rgcjonas.gmail.com
+# Each extension is its package and its UUID. Enabling by UUID through dconf keeps the
+# role independent of a live GNOME session.
+desktop_extension_packages:
+  - package: gnome-shell-extension-dash-to-dock
+    uuid: dash-to-dock@micxgx.gmail.com
+  - package: gnome-shell-extension-gsconnect
+    uuid: gsconnect@andyholmes.github.io
+  - package: gnome-shell-extension-background-logo
+    uuid: background-logo@fedorahosted.org
+  - package: gnome-shell-extension-just-perfection
+    uuid: just-perfection-desktop@just-perfection
+  - package: gnome-shell-extension-blur-my-shell
+    uuid: blur-my-shell@aunetx
+  - package: gnome-shell-extension-caffeine
+    uuid: caffeine@patapon.info
+  - package: gnome-shell-extension-appindicator
+    uuid: appindicatorsupport@rgcjonas.gmail.com
 
 desktop_dconf:
   - key: /org/gnome/desktop/interface/show-battery-percentage
@@ -32,4 +32,4 @@ desktop_dconf_lists:
     entries:
       - org.gnome.Software.desktop
   - key: /org/gnome/shell/enabled-extensions
-    entries: "{{ desktop_extensions }}"
+    entries: "{{ desktop_extension_packages | map(attribute='uuid') | list }}"

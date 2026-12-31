@@ -11,7 +11,7 @@
 
 - name: Install Nerd Fonts
   ansible.builtin.dnf:
-    name: "{{ shell_fonts }}"
+    name: "{{ shell_font_packages }}"
     state: present
   tags:
     - fonts
@@ -65,7 +65,7 @@
     path: "{{ user_home }}/.config"
     state: directory
     owner: "{{ user }}"
-    group: "{{ user }}"
+    group: "{{ user_group }}"
     mode: "0700"
   tags:
     - fish
@@ -76,7 +76,7 @@
     path: "{{ user_home }}/.config/fish"
     state: directory
     owner: "{{ user }}"
-    group: "{{ user }}"
+    group: "{{ user_group }}"
     mode: "0755"
   tags:
     - fish
@@ -88,7 +88,7 @@
     force: false
     dest: "{{ user_home }}/.config/fish/config.fish"
     owner: "{{ user }}"
-    group: "{{ user }}"
+    group: "{{ user_group }}"
     mode: "0644"
   tags:
     - fish
@@ -99,7 +99,7 @@
     force: false
     dest: "{{ user_home }}/.config/starship.toml"
     owner: "{{ user }}"
-    group: "{{ user }}"
+    group: "{{ user_group }}"
     mode: "0644"
   tags:
     - starship
@@ -133,7 +133,7 @@
         path: "{{ user_home }}/.nvim-setup-pending"
         state: touch
         owner: "{{ user }}"
-        group: "{{ user }}"
+        group: "{{ user_group }}"
         mode: "0644"
 
     - name: Look for the starter's entry point
@@ -166,7 +166,7 @@
         dest: "{{ user_home }}/.config/nvim/lazy-lock.json"
         force: false
         owner: "{{ user }}"
-        group: "{{ user }}"
+        group: "{{ user_group }}"
         mode: "0644"
 
     - name: Install the pinned Neovim plugins
@@ -182,28 +182,6 @@
         path: "{{ user_home }}/.nvim-setup-pending"
         state: absent
 
-# Only the two keys the playbook owns are set, so aliases, delta settings and a
-# credential helper survive.
-- name: Set the git identity
-  community.general.git_config:
-    name: "{{ item.name }}"
-    value: "{{ item.value }}"
-    scope: global
-  loop:
-    - name: user.name
-      value: "{{ workstation_git_name }}"
-    - name: user.email
-      value: "{{ workstation_git_email }}"
-  become: true
-  become_user: "{{ user }}"
-  environment:
-    HOME: "{{ user_home }}"
-  when:
-    - workstation_git_name | length > 0
-    - workstation_git_email | length > 0
-  tags:
-    - git
-
 - name: Install delta
   ansible.builtin.dnf:
     name: git-delta
@@ -211,32 +189,48 @@
   tags:
     - git
 
-# Set only when unset, so a pager chosen by the user is kept.
-- name: Read the git pager settings
-  community.general.git_config_info:
-    name: "{{ item.name }}"
-    scope: global
-  loop: "{{ shell_git_delta }}"
-  register: shell_git_current
+- name: Configure git as the user
   become: true
   become_user: "{{ user }}"
   environment:
     HOME: "{{ user_home }}"
-  tags:
-    - git
+  block:
+    # Only the two keys the playbook owns are set, so aliases, delta settings and a
+    # credential helper survive.
+    - name: Set the git identity
+      community.general.git_config:
+        name: "{{ item.name }}"
+        value: "{{ item.value }}"
+        scope: global
+      loop:
+        - name: user.name
+          value: "{{ workstation_git_name }}"
+        - name: user.email
+          value: "{{ workstation_git_email }}"
+      when:
+        - workstation_git_name | length > 0
+        - workstation_git_email | length > 0
+      tags:
+        - git
 
-- name: Use delta for git diffs
-  community.general.git_config:
-    name: "{{ item.item.name }}"
-    value: "{{ item.item.value }}"
-    scope: global
-  loop: "{{ shell_git_current.results }}"
-  loop_control:
-    label: "{{ item.item.name }}"
-  when: item.config_value | default('') | length == 0
-  become: true
-  become_user: "{{ user }}"
-  environment:
-    HOME: "{{ user_home }}"
-  tags:
-    - git
+    # Set only when unset, so a pager chosen by the user is kept.
+    - name: Read the git pager settings
+      community.general.git_config_info:
+        name: "{{ item.name }}"
+        scope: global
+      loop: "{{ shell_git_delta }}"
+      register: shell_git_current
+      tags:
+        - git
+
+    - name: Use delta for git diffs
+      community.general.git_config:
+        name: "{{ item.item.name }}"
+        value: "{{ item.item.value }}"
+        scope: global
+      loop: "{{ shell_git_current.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when: item.config_value | default('') | length == 0
+      tags:
+        - git

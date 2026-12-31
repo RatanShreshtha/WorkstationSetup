@@ -1,32 +1,24 @@
 ---
-# GUI applications with no Fedora package, or ones already in daily use as
-# Flatpaks. RPM equivalents are deliberately not installed alongside them.
+# GUI applications from Flathub. Each group records why it is not an RPM (see
+# docs/adr/0001-rpm-first-packaging.md). No application is also installed as an RPM.
 flatpaks_apps:
+  # No Fedora 45 package found.
   - com.visualstudio.code
   - dev.zed.Zed
   - com.bitwarden.desktop
   - net.cozic.joplin_desktop
-  - org.gimp.GIMP
-  - org.inkscape.Inkscape
-  - org.blender.Blender
   - org.freecad.FreeCAD
-  - org.videolan.VLC
   - org.signal.Signal
-  - org.torproject.torbrowser-launcher
   - com.dropbox.Client
   - it.mijorus.gearlever
-  - org.gnome.Extensions
   - net.nokyan.Resources
   - io.podman_desktop.PodmanDesktop
-  - app.drey.Dialect
   - app.drey.EarTag
   - app.drey.Warp
   - com.github.huluti.Curtail
-  - com.github.jeromerobert.pdfarranger
   - com.jeffser.Alpaca
   - com.orcaslicer.OrcaSlicer
   - cz.bugsy.roster
-  - de.haeckerfelix.Fragments
   - de.haeckerfelix.Shortwave
   - dev.mufeed.Wordbook
   - info.febvre.Komikku
@@ -37,16 +29,27 @@ flatpaks_apps:
   - io.gitlab.liferooter.TextPieces
   - io.gitlab.theevilskeleton.Upscaler
   - org.gaphor.Gaphor
-  - org.gnome.Polari
   - org.gnome.Solanum
   - org.gnome.World.Iotas
   - org.jellyfin.JellyfinDesktop
   - org.nickvision.tubeconverter
   - re.sonny.Tangram
-  - com.github.geigi.cozy
   - io.missioncenter.MissionCenter
   - org.gnome.Podcasts
-  - com.github.johnfactotum.Foliate
   - com.github.donadigo.appeditor
   # Marked end-of-life on Flathub: it installs, but gets no more updates.
   - com.github.calo001.fondo
+  # An RPM exists; already in use as a Flatpak.
+  - org.gimp.GIMP
+  - org.inkscape.Inkscape
+  - org.blender.Blender
+  - org.videolan.VLC
+  - org.torproject.torbrowser-launcher
+  - org.gnome.Extensions
+  - app.drey.Dialect
+  - com.github.jeromerobert.pdfarranger
+  - de.haeckerfelix.Fragments
+  - org.gnome.Polari
+  - com.github.geigi.cozy
+  # An RPM exists; no reason recorded.
+  - com.github.johnfactotum.Foliate

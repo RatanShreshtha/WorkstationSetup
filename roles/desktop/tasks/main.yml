@@ -1,7 +1,7 @@
 ---
 - name: Install GNOME extensions and helper packages
   ansible.builtin.dnf:
-    name: "{{ desktop_packages }}"
+    name: "{{ desktop_packages + (desktop_extension_packages | map(attribute='package') | list) }}"
     state: present
   tags:
     - desktop_pkgs
@@ -14,58 +14,52 @@
     - desktop_pkgs
     - dconf
 
-- name: Configure desktop settings
-  community.general.dconf:
-    key: "{{ item.key }}"
-    value: "{{ item.value }}"
-    state: present
-  loop: "{{ desktop_dconf }}"
+- name: Apply the desktop settings as the user
   become: true
   become_user: "{{ user }}"
   environment:
     HOME: "{{ user_home }}"
-  tags:
-    - dconf
+  block:
+    - name: Configure desktop settings
+      community.general.dconf:
+        key: "{{ item.key }}"
+        value: "{{ item.value }}"
+        state: present
+      loop: "{{ desktop_dconf }}"
+      tags:
+        - dconf
 
-# These keys hold lists the user also edits, for example by enabling an extension.
-# Read them first and only add what is missing, so those choices survive a run.
-- name: Read the list settings
-  community.general.dconf:
-    key: "{{ item.key }}"
-    state: read
-  loop: "{{ desktop_dconf_lists }}"
-  register: desktop_current_lists
-  become: true
-  become_user: "{{ user }}"
-  environment:
-    HOME: "{{ user_home }}"
-  tags:
-    - dconf
+    # These keys hold lists the user also edits, for example by enabling an extension.
+    # Read them first and only add what is missing, so those choices survive a run.
+    - name: Read the list settings
+      community.general.dconf:
+        key: "{{ item.key }}"
+        state: read
+      loop: "{{ desktop_dconf_lists }}"
+      register: desktop_current_lists
+      tags:
+        - dconf
 
-- name: Add the missing entries to the list settings
-  community.general.dconf:
-    key: "{{ item.item.key }}"
-    value: "{{ current | union(item.item.entries) | to_json }}"
-    state: present
-  loop: "{{ desktop_current_lists.results }}"
-  loop_control:
-    label: "{{ item.item.key }}"
-  vars:
-    current: "{{ (item.value or '[]') | regex_replace('^@as ', '') | from_yaml }}"
-  when: item.item.entries | difference(current) | length > 0
-  become: true
-  become_user: "{{ user }}"
-  environment:
-    HOME: "{{ user_home }}"
-  tags:
-    - dconf
+    - name: Add the missing entries to the list settings
+      community.general.dconf:
+        key: "{{ item.item.key }}"
+        value: "{{ current | union(item.item.entries) | to_json }}"
+        state: present
+      loop: "{{ desktop_current_lists.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      vars:
+        current: "{{ (item.value or '[]') | regex_replace('^@as ', '') | from_yaml }}"
+      when: item.item.entries | difference(current) | length > 0
+      tags:
+        - dconf
 
 - name: Create the autostart directory
   ansible.builtin.file:
     path: "{{ user_home }}/.config/autostart"
     state: directory
     owner: "{{ user }}"
-    group: "{{ user }}"
+    group: "{{ user_group }}"
     mode: "0755"
   tags:
     - autostart
@@ -80,7 +74,7 @@
       Hidden=true
     dest: "{{ user_home }}/.config/autostart/org.gnome.Software.desktop"
     owner: "{{ user }}"
-    group: "{{ user }}"
+    group: "{{ user_group }}"
     mode: "0644"
   tags:
     - autostart

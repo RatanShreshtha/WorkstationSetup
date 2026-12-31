@@ -1,6 +1,6 @@
 # Playbook refresh: Fedora 45 workstation, ready for daily use
 
-Status: draft for review
+Status: historical. It is not kept up to date; the role lists and `docs/adr/` are current.
 Destination: a spec you can act on. Implementing the roles is a separate step, done against this spec.
 
 ## Scope

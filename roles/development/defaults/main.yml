@@ -1,5 +1,5 @@
 ---
-development_dev_deps:
+development_toolchain_packages:
   - zlib-ng-compat.i686
   - ncurses-libs.i686
   - bzip2-libs.i686
@@ -19,7 +19,7 @@ development_dev_deps:
   - usbutils
   - git
 
-development_languages:
+development_language_packages:
   - nodejs
   - golang
   - rust
@@ -32,7 +32,7 @@ development_languages:
   - lua
   - luarocks
 
-development_cli_tools:
+development_cli_packages:
   - bat
   - btop
   - du-dust
@@ -54,7 +54,7 @@ development_cli_tools:
   - yq
   - zoxide
 
-development_editors:
+development_editor_packages:
   - neovim
   - ghostty
   - alacritty
