@@ -58,6 +58,8 @@ ansible-playbook site.yml -K -e "user=$USER"
 ```
 
 - `-K` asks for your sudo password.
+- If `sudo` asks for a fingerprint, start the playbook as root instead, without `-K`:
+  `sudo ansible-playbook site.yml -e "user=$USER"`. Ansible cannot answer a fingerprint prompt.
 - `-e "user=..."` is required. It names the existing account whose shell, dotfiles and desktop
   settings are configured.
 - [ansible.cfg](ansible.cfg) selects the inventory, so `-i inventory` is not needed.
@@ -212,6 +214,7 @@ On a machine that has never run the playbook, add `repos` to the tags.
 | `No package ... available` under `--check` | The repositories are not added yet. Run `--tags repos` first. |
 | `Failed to download` or `Could not resolve host` | Network or mirror failure. Run again; finished tasks are skipped. |
 | `Failed to import the required Python library (psutil)` | Install `python3-psutil`. |
+| `Timed out waiting for become success or become password prompt` | `sudo` is waiting for a fingerprint. Run `sudo ansible-playbook ...` without `-K`. |
 | Run stops at `Require the account to exist` | `user` does not name an account on this machine. |
 | NVIDIA module built but not loaded | Secure Boot is on and the key is not enrolled. See [Manual steps](#manual-steps). |
 
