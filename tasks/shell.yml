@@ -93,6 +93,27 @@
   tags:
     - fish
 
+- name: Create the fish snippet directory
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/fish/conf.d"
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ user_group }}"
+    mode: "0755"
+  tags:
+    - fish
+
+# A file of its own, so that changes reach machines where config.fish already exists.
+- name: Install the shortcuts for the modern command line tools
+  ansible.builtin.copy:
+    src: workstation-aliases.fish
+    dest: "{{ user_home }}/.config/fish/conf.d/workstation-aliases.fish"
+    owner: "{{ user }}"
+    group: "{{ user_group }}"
+    mode: "0644"
+  tags:
+    - fish
+
 - name: Install the starship configuration
   ansible.builtin.copy:
     src: starship.toml

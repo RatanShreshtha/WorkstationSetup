@@ -104,7 +104,7 @@ The files in `tasks/` run in this order.
 | `apps` | `apps` | Applications from dnf, including Distrobox, OpenLogi, Ollama and Tailscale. Enables the last two as services. |
 | `flatpaks` | `flatpaks` | Applications from Flathub. |
 | `desktop` | `desktop_pkgs`, `dconf`, `autostart` | GNOME extensions, battery percentage, weekday in the clock, GNOME Software removed from search and autostart. |
-| `shell` | `fonts`, `fish`, `starship`, `nvim`, `git` | Nerd Fonts, fish as login shell, fish and starship configuration, zoxide and fzf in fish, LazyVim, git identity, delta as the git pager. |
+| `shell` | `fonts`, `fish`, `starship`, `nvim`, `git` | Nerd Fonts, fish as login shell, fish and starship configuration, zoxide and fzf in fish, shortcuts from `ls`, `cat`, `du`, `df` and `top` to newer tools, LazyVim, git identity, delta as the git pager. |
 
 The package lists are in [group_vars/all/defaults.yml](group_vars/all/defaults.yml).
 
@@ -119,6 +119,7 @@ Running the playbook again is safe. It upgrades packages and fills in what is mi
 | Item | Behavior |
 | --- | --- |
 | Packages | Upgraded on every run. Skip with `--skip-tags update`. Nothing you installed is removed, except where full FFmpeg replaces Fedora's `ffmpeg-free`. |
+| `conf.d/workstation-aliases.fish` | Replaced on every run. The shortcuts work when you type, not in scripts; `command ls` runs the original. |
 | `config.fish`, `starship.toml` | Written only when absent. Delete the file to get the repository's version again. |
 | Neovim | LazyVim is installed only when `~/.config/nvim` does not exist. An interrupted install resumes on the next run. |
 | GNOME extensions and search providers | The playbook's entries are added. Yours stay. |
