@@ -1,6 +1,6 @@
 ---
 # GUI applications that are packaged for Fedora. Anything without an RPM lives in
-# the flatpaks role instead; no application appears in both.
+# tasks/flatpaks.yml instead; no application appears in both.
 
 - name: Install desktop applications
   ansible.builtin.dnf:

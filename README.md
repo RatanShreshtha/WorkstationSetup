@@ -36,7 +36,7 @@ It configures the machine it runs on, so there is no SSH setup.
 sudo dnf install ansible git flatpak python3-psutil
 ```
 
-The `ansible` package includes the `community.general` collection the roles use. `ansible-core`
+The `ansible` package includes the `community.general` collection the playbook uses. `ansible-core`
 alone does not.
 
 ## Quick start
@@ -94,9 +94,9 @@ workstation_git_email: "you@example.com"
 
 ## What it does
 
-Roles run in this order.
+The files in `tasks/` run in this order.
 
-| Role | Task tags | What it does |
+| File | Task tags | What it does |
 | --- | --- | --- |
 | `system` | `update`, `repos`, `codecs`, `firmware`, `hostname` | Upgrades all packages. Adds RPM Fusion (signature checked), the `ghostty` and `starship` COPRs, Terra and Flathub, and disables the Fedora Flatpak remote. Installs full FFmpeg and multimedia codecs. Optionally updates firmware. Sets the hostname. |
 | `drivers` | `nvidia`, `vaapi`, `fingerprint`, `printer`, `power` | NVIDIA driver and CUDA, Intel VA-API, `fprintd`, HP printing and scanning, laptop power services. Each depends on a hardware flag. |
@@ -104,12 +104,12 @@ Roles run in this order.
 | `apps` | `apps` | Applications from dnf, including Distrobox, OpenLogi, Ollama and Tailscale. Enables the last two as services. |
 | `flatpaks` | `flatpaks` | Applications from Flathub. |
 | `desktop` | `desktop_pkgs`, `dconf`, `autostart` | GNOME extensions, battery percentage, weekday in the clock, GNOME Software removed from search and autostart. |
-| `shell` | `fonts`, `fish`, `starship`, `nvim`, `git` | Nerd Fonts, fish as login shell, fish and starship configuration, zoxide and fzf in fish, LazyVim, git identity, delta as the git pager. |
+| `shell` | `fonts`, `fish`, `starship`, `nvim`, `git` | Nerd Fonts, fish as login shell, fish and starship configuration, zoxide and fzf in fish, shortcuts from `ls`, `tree`, `cat`, `du`, `df` and `top` to newer tools, LazyVim, git identity, delta as the git pager. |
 
-The package lists are in each role's `defaults/main.yml`.
+The package lists are in [group_vars/all/defaults.yml](group_vars/all/defaults.yml).
 
 An application comes from dnf when a repository has it, and from Flathub only when it has no RPM
-or was already in use as a Flatpak. See
+was already in use as a Flatpak, or was chosen as one. See
 [the decision record](docs/adr/0001-rpm-first-packaging.md).
 
 ## What it changes and what it keeps
@@ -119,6 +119,7 @@ Running the playbook again is safe. It upgrades packages and fills in what is mi
 | Item | Behavior |
 | --- | --- |
 | Packages | Upgraded on every run. Skip with `--skip-tags update`. Nothing you installed is removed, except where full FFmpeg replaces Fedora's `ffmpeg-free`. |
+| `conf.d/workstation-aliases.fish` | Replaced on every run. The shortcuts work when you type, not in scripts; `command ls` runs the original. |
 | `config.fish`, `starship.toml` | Written only when absent. Delete the file to get the repository's version again. |
 | Neovim | LazyVim is installed only when `~/.config/nvim` does not exist. An interrupted install resumes on the next run. |
 | GNOME extensions and search providers | The playbook's entries are added. Yours stay. |
@@ -132,7 +133,7 @@ The playbook does not undo anything. Reverting a commit does not uninstall packa
 
 ## Settings
 
-[group_vars/all.yml](group_vars/all.yml) holds the defaults, all off or empty. A `host_vars` file
+[group_vars/all/settings.yml](group_vars/all/settings.yml) holds these settings, all off or empty. A `host_vars` file
 overrides them for one machine.
 
 | Variable | Effect |
@@ -193,7 +194,7 @@ ansible-playbook site.yml -K -e "user=$USER" --tags firmware -e workstation_firm
 
 ## Running part of the playbook
 
-Each role has a tag, and tasks have finer tags:
+Each file in `tasks/` has a tag, and tasks have finer tags:
 
 ```sh
 ansible-playbook site.yml --list-tags
@@ -227,9 +228,9 @@ ansible-lint
 ```
 
 [lint.yml](.github/workflows/lint.yml) runs both. [run.yml](.github/workflows/run.yml) runs in a
-Fedora 45 container: it previews the playbook (without the NVIDIA, firmware and hostname tasks), runs everything but `update`, `apps` and `flatpaks`
-twice, fails if the second run changes anything, previews each tag on its own, and checks that
-every package and Flathub ID exists. Both run on pull requests and on pushes to `master`. CI does
+Fedora 45 container: it previews the playbook (without the NVIDIA, firmware and hostname tasks),
+runs everything but `update`, `apps` and `flatpaks` twice, fails if the second run changes
+anything, previews each tag on its own, and checks that every package and Flathub ID exists. Both run on pull requests and on pushes to `master`. CI does
 not cover real hardware, a live GNOME session or installing the application lists.
 
 To test everything except hardware, use a Fedora Workstation VM as
@@ -237,12 +238,13 @@ To test everything except hardware, use a Fedora Workstation VM as
 update`, the second run should report `changed=0`.
 
 ```text
-site.yml        one play per role, in dependency order
+site.yml        one play per task file, in dependency order
 ansible.cfg     selects the inventory
 inventory       the target laptop
 group_vars/     settings for every machine
 host_vars/      settings for one machine
-roles/          system, drivers, development, apps, flatpaks, desktop, shell
+tasks/          system, drivers, development, apps, flatpaks, desktop, shell
+files/          dotfiles copied to your account
 docs/adr/       decisions and their trade-offs
 GLOSSARY.md     the words this repository uses
 ```

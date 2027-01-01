@@ -1,5 +1,5 @@
 ---
-# One play per role, in dependency order: repositories must exist before anything
+# One play per file in tasks/, in dependency order: repositories must exist before anything
 # installs from them, and shell configuration lands last so dotfiles sit on top of
 # installed packages.
 
@@ -26,7 +26,7 @@
         fail_msg: 'Pass the account to configure: -e "user=$USER"'
         quiet: true
 
-    # Without this, a mistyped name is created as a new account by the shell role.
+    # Without this, a mistyped name is created as a new account by the shell tasks.
     - name: Require the account to exist
       ansible.builtin.getent:
         database: passwd
@@ -35,55 +35,62 @@
 - name: Repositories, codecs and firmware
   hosts: all
   become: true
-  roles:
-    - system
+  tasks:
+    - name: Import the system tasks
+      ansible.builtin.import_tasks: tasks/system.yml
   tags:
     - system
 
 - name: Hardware drivers
   hosts: all
   become: true
-  roles:
-    - drivers
+  tasks:
+    - name: Import the drivers tasks
+      ansible.builtin.import_tasks: tasks/drivers.yml
   tags:
     - drivers
 
 - name: Development tooling
   hosts: all
   become: true
-  roles:
-    - development
+  tasks:
+    - name: Import the development tasks
+      ansible.builtin.import_tasks: tasks/development.yml
   tags:
     - development
 
 - name: Desktop applications from RPM
   hosts: all
   become: true
-  roles:
-    - apps
+  tasks:
+    - name: Import the apps tasks
+      ansible.builtin.import_tasks: tasks/apps.yml
   tags:
     - apps
 
 - name: Desktop applications from Flathub
   hosts: all
   become: true
-  roles:
-    - flatpaks
+  tasks:
+    - name: Import the flatpaks tasks
+      ansible.builtin.import_tasks: tasks/flatpaks.yml
   tags:
     - flatpaks
 
 - name: GNOME extensions, settings and desktop tweaks
   hosts: all
   become: true
-  roles:
-    - desktop
+  tasks:
+    - name: Import the desktop tasks
+      ansible.builtin.import_tasks: tasks/desktop.yml
   tags:
     - desktop
 
 - name: Shell, prompt and editor configuration
   hosts: all
   become: true
-  roles:
-    - shell
+  tasks:
+    - name: Import the shell tasks
+      ansible.builtin.import_tasks: tasks/shell.yml
   tags:
     - shell

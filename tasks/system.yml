@@ -6,7 +6,7 @@
   tags:
     - update
 
-# Role vars are evaluated when the role loads, before facts exist, so anything
+# The release is only known once facts exist, so anything
 # that needs the Fedora release is worked out here instead.
 - name: Work out the RPM Fusion release packages
   ansible.builtin.set_fact:

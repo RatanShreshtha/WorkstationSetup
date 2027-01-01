@@ -2,7 +2,7 @@
 
 Status: accepted
 Date: 2026-12-26
-Context: playbook refresh, [spec](../../.scratch/playbook-refresh/spec.md)
+Context: playbook refresh
 
 ## Context
 
@@ -23,9 +23,10 @@ binaries, and a Flatpak command line tool would not.
 ## Consequences
 
 - Duplicate installs cannot drift apart, and `dnf` keeps GUI and CLI software on one update path.
-- Some applications stay Flatpak for one of two reasons, and the machine therefore runs both
+- Some applications stay Flatpak for one of these reasons, and the machine therefore runs both
   mechanisms: no Fedora package exists (VS Code, Zed), or the application is already in daily use
-  as a Flatpak (GIMP, Inkscape, Blender, VLC, which do have RPMs). Moving a working
+  as a Flatpak (GIMP, Inkscape, Blender, VLC, which do have RPMs), or it was chosen as a Flatpak
+  (Foliate). Moving a working
   application to a second packaging form would split its data and settings, so the reason is
   recorded per application rather than assumed from what the repositories carry.
 - The COPR repositories for `ghostty` and `starship` become a playbook dependency. A COPR is a

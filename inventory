@@ -2,6 +2,6 @@
 # SSH setup: you run it on the machine you want to configure.
 #
 # host_vars/laptop.yml is the target laptop. A VM or any other machine needs its
-# own host entry and does not inherit those flags; group_vars/all.yml leaves every
+# own host entry and does not inherit those flags; group_vars/all/settings.yml leaves every
 # hardware flag off.
 laptop ansible_connection=local

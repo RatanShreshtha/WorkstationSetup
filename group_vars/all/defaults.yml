@@ -1,0 +1,242 @@
+---
+# What gets installed and how it is set up. A host_vars file or -e replaces a whole value.
+# CI looks up every `*_packages` entry and every `flatpaks_apps` entry.
+
+# --- system ---
+system_rpmfusion_base: "https://mirrors.rpmfusion.org"
+system_flathub_repo_url: "https://dl.flathub.org/repo/flathub.flatpakrepo"
+system_terra_url: "https://repos.fyralabs.com/terra"
+# The only package names dnf may take from Terra.
+system_terra_includepkgs:
+  - terra-release
+  - terra-gpg-keys
+  - OpenLogi
+  - "*-nerd-fonts"
+system_copr_repos:
+  - scottames/ghostty
+  - atim/starship
+
+# --- drivers ---
+drivers_nvidia_packages:
+  - akmod-nvidia
+  - xorg-x11-drv-nvidia-cuda
+  - xorg-x11-drv-nvidia-power
+  - nvidia-settings
+
+drivers_vaapi_packages:
+  - libva
+  - libva-utils
+  - intel-media-driver
+  - libva-intel-driver
+
+drivers_fingerprint_packages:
+  - fprintd
+  - fprintd-pam
+
+drivers_printer_packages:
+  - hplip
+  - hplip-gui
+
+drivers_power_packages:
+  - thermald
+  - intel-lpmd
+  - irqbalance
+
+# --- development ---
+development_toolchain_packages:
+  - zlib-ng-compat.i686
+  - ncurses-libs.i686
+  - bzip2-libs.i686
+  - glibc.i686
+  - glibc-devel.i686
+  - libstdc++.i686
+  - zlib-ng-compat-devel.i686
+  - ncurses-devel.i686
+  - libX11-devel.i686
+  - libXrender.i686
+  - libXrandr.i686
+  - "@Development Tools"
+  - "@C Development Tools and Libraries"
+  - python3-devel
+  - python3-pip
+  - android-tools
+  - usbutils
+  - git
+
+development_language_packages:
+  - nodejs
+  - golang
+  - rust
+  - cargo
+  - elixir
+  - java-25-openjdk
+  - uv
+  - ruff
+  - ty
+  - lua
+  - luarocks
+
+development_cli_packages:
+  - bat
+  - btop
+  - du-dust
+  - duf
+  - eza
+  - fastfetch
+  - fd-find
+  - fzf
+  - git-delta
+  - gh
+  - hyperfine
+  - jq
+  - lazygit
+  - lsd
+  - lm_sensors
+  - ripgrep
+  - tldr
+  - tree
+  - yq
+  - zoxide
+
+development_editor_packages:
+  - neovim
+  - ghostty
+  - alacritty
+
+development_pipx_tools:
+  - httpie
+  - isort
+  - mypy
+  - flake8
+  - black
+
+# --- apps ---
+apps_packages:
+  - mediawriter
+  - rpi-imager
+  - ptyxis
+  - papers
+  - gnome-tweaks
+  - gnome-boxes
+  - podman
+  - toolbox
+  - libreoffice
+  - 7zip
+  - unzip
+  - unrar
+  - fuse-libs
+  - yt-dlp
+  - hunspell-en
+  - hunspell-hi
+  - ibus-typing-booster
+  - distrobox
+  - ollama
+  - tailscale
+  - nextcloud-client
+  - onionshare
+  # From Terra.
+  - OpenLogi
+
+# --- flatpaks ---
+# GUI applications from Flathub. Each group records why it is not an RPM (see
+# docs/adr/0001-rpm-first-packaging.md). No application is also installed as an RPM.
+flatpaks_apps:
+  # No Fedora 45 package found.
+  - com.visualstudio.code
+  - dev.zed.Zed
+  - com.bitwarden.desktop
+  - net.cozic.joplin_desktop
+  - org.freecad.FreeCAD
+  - org.signal.Signal
+  - com.dropbox.Client
+  - it.mijorus.gearlever
+  - net.nokyan.Resources
+  - io.podman_desktop.PodmanDesktop
+  - app.drey.EarTag
+  - app.drey.Warp
+  - com.github.huluti.Curtail
+  - com.jeffser.Alpaca
+  - com.orcaslicer.OrcaSlicer
+  - cz.bugsy.roster
+  - de.haeckerfelix.Shortwave
+  - dev.mufeed.Wordbook
+  - info.febvre.Komikku
+  - io.github.alainm23.planify
+  - io.github.shonebinu.Brief
+  - io.github.wartybix.Constrict
+  - io.gitlab.adhami3310.Converter
+  - io.gitlab.liferooter.TextPieces
+  - io.gitlab.theevilskeleton.Upscaler
+  - org.gaphor.Gaphor
+  - org.gnome.Solanum
+  - org.gnome.World.Iotas
+  - org.jellyfin.JellyfinDesktop
+  - org.nickvision.tubeconverter
+  - re.sonny.Tangram
+  - io.missioncenter.MissionCenter
+  - org.gnome.Podcasts
+  - com.github.donadigo.appeditor
+  # Marked end-of-life on Flathub: it installs, but gets no more updates.
+  - com.github.calo001.fondo
+  # An RPM exists; already in use as a Flatpak.
+  - org.gimp.GIMP
+  - org.inkscape.Inkscape
+  - org.blender.Blender
+  - org.videolan.VLC
+  - org.torproject.torbrowser-launcher
+  - org.gnome.Extensions
+  - app.drey.Dialect
+  - com.github.jeromerobert.pdfarranger
+  - de.haeckerfelix.Fragments
+  - org.gnome.Polari
+  - com.github.geigi.cozy
+  # An RPM exists; kept as a Flatpak by choice.
+  - com.github.johnfactotum.Foliate
+
+# --- desktop ---
+desktop_packages:
+  - nautilus-python
+
+# Each extension is its package and its UUID. Enabling by UUID through dconf keeps the
+# playbook independent of a live GNOME session.
+desktop_extension_packages:
+  - package: gnome-shell-extension-dash-to-dock
+    uuid: dash-to-dock@micxgx.gmail.com
+  - package: gnome-shell-extension-gsconnect
+    uuid: gsconnect@andyholmes.github.io
+  - package: gnome-shell-extension-background-logo
+    uuid: background-logo@fedorahosted.org
+  - package: gnome-shell-extension-just-perfection
+    uuid: just-perfection-desktop@just-perfection
+  - package: gnome-shell-extension-blur-my-shell
+    uuid: blur-my-shell@aunetx
+  - package: gnome-shell-extension-caffeine
+    uuid: caffeine@patapon.info
+  - package: gnome-shell-extension-appindicator
+    uuid: appindicatorsupport@rgcjonas.gmail.com
+
+desktop_dconf:
+  - key: /org/gnome/desktop/interface/show-battery-percentage
+    value: "true"
+  - key: /org/gnome/desktop/interface/clock-show-weekday
+    value: "true"
+
+# List settings the playbook adds to without removing what is already there.
+desktop_dconf_lists:
+  - key: /org/gnome/desktop/search-providers/disabled
+    entries:
+      - org.gnome.Software.desktop
+  - key: /org/gnome/shell/enabled-extensions
+    entries: "{{ desktop_extension_packages | map(attribute='uuid') | list }}"
+
+# --- shell ---
+# Glyphs for starship and lsd. Any Terra *-nerd-fonts package can be added.
+shell_font_packages:
+  - jetbrainsmono-nerd-fonts
+  - nerdfontssymbolsonly-nerd-fonts
+shell_git_delta:
+  - name: core.pager
+    value: delta
+  - name: interactive.diffFilter
+    value: delta --color-only
+shell_nvim_starter_repo: "https://github.com/LazyVim/starter"
