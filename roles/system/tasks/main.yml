@@ -112,7 +112,7 @@
     dest: /etc/dnf/repos.override.d/50-workstation-terra.repo
     content: |
       [terra]
-      includepkgs={{ system_terra_packages | join(',') }}
+      includepkgs={{ system_terra_includepkgs | join(',') }}
     mode: "0644"
   tags:
     - repos

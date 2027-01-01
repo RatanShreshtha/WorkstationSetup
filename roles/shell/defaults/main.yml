@@ -1,6 +1,6 @@
 ---
 # Glyphs for starship and lsd. Any Terra *-nerd-fonts package can be added.
-shell_fonts:
+shell_font_packages:
   - jetbrainsmono-nerd-fonts
   - nerdfontssymbolsonly-nerd-fonts
 shell_git_delta:

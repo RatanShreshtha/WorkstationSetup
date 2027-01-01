@@ -3,19 +3,47 @@
 # Needs the repositories and the Flathub remote, so run the `repos` tag first.
 set -euo pipefail
 
-list() {
-  python3 -c 'import sys, yaml
-for path in sys.argv[1:]:
-    for key, value in yaml.safe_load(open(path)).items():
-        if key.endswith(("_packages", "_apps", "_languages", "_tools", "_editors", "_deps", "_fonts")):
-            if key != "development_pipx_tools":
-                print(*value, sep="\n")' "$@"
-}
+# Names come from two places: `*_packages` lists and `flatpaks_apps` in the role defaults,
+# and literal names in dnf tasks. A templated dnf name must use a `*_packages` list.
+# Captured in a variable so that a failure here stops the script.
+names=$(python3 - <<'PY'
+import re, sys, yaml
+from pathlib import Path
+
+found = set()
+
+
+def walk(tasks, path):
+    for task in tasks or []:
+        for key in ("block", "rescue", "always"):
+            walk(task.get(key), path)
+        name = task.get("ansible.builtin.dnf", {}).get("name", [])
+        for item in [name] if isinstance(name, str) else name:
+            if item == "*" or re.search(r"system_rpmfusion_\w+_release", item):
+                continue
+            if "{{" not in item:
+                found.add(("dnf", item))
+            elif not re.search(r"_packages\b", item):
+                sys.exit(f"::error::{path}: {item} is not a *_packages list")
+
+
+for path in Path("roles").glob("*/defaults/main.yml"):
+    for key, value in yaml.safe_load(path.read_text()).items():
+        if key.endswith("_packages"):
+            found.update(("dnf", i["package"] if isinstance(i, dict) else i) for i in value)
+        elif key == "flatpaks_apps":
+            found.update(("flathub", i) for i in value)
+for path in Path("roles").glob("*/tasks/*.yml"):
+    walk(yaml.safe_load(path.read_text()), path)
+for kind, name in sorted(found):
+    print(kind, name)
+PY
+)
 
 missing=0
 
 # Entries starting with @ are dnf groups, which repoquery does not look up.
-for package in $(list roles/{apps,desktop,development,shell}/defaults/main.yml | grep -v '^@'); do
+for package in $(sed -n 's/^dnf \([^@].*\)/\1/p' <<<"$names"); do
   if [ -z "$(dnf -q repoquery "$package")" ]; then
     echo "::error::No dnf package named $package"
     missing=1
@@ -24,7 +52,7 @@ done
 
 # --all includes end-of-life apps, which still install.
 flathub=$(flatpak remote-ls flathub --app --all --columns=application)
-for app in $(list roles/flatpaks/defaults/main.yml); do
+for app in $(sed -n 's/^flathub //p' <<<"$names"); do
   if ! grep -qxF "$app" <<<"$flathub"; then
     echo "::error::No Flathub application named $app"
     missing=1

@@ -147,7 +147,8 @@ overrides them for one machine.
 | `workstation_git_name`, `workstation_git_email` | Written to `~/.gitconfig` when both are set |
 
 Package lists can be overridden the same way, for example `apps_packages` or `flatpaks_apps`. A
-list you set replaces the default list.
+list you set replaces the default list. GNOME extensions are `desktop_extension_packages`, each
+with a `package` and a `uuid`.
 
 ## Manual steps
 
@@ -225,11 +226,11 @@ ansible-playbook site.yml --syntax-check
 ansible-lint
 ```
 
-[lint.yml](.github/workflows/lint.yml) runs both. [run.yml](.github/workflows/run.yml) runs the
-parts that need no hardware or systemd twice in a Fedora 45 container, and fails if the second run
-changes anything. It also checks that every listed package and Flathub ID exists. Both run on pull
-requests and on pushes to `master`. CI does not cover hardware, a live GNOME session or installing the
-application lists.
+[lint.yml](.github/workflows/lint.yml) runs both. [run.yml](.github/workflows/run.yml) runs in a
+Fedora 45 container: it previews the playbook (without the NVIDIA, firmware and hostname tasks), runs everything but `update`, `apps` and `flatpaks`
+twice, fails if the second run changes anything, previews each tag on its own, and checks that
+every package and Flathub ID exists. Both run on pull requests and on pushes to `master`. CI does
+not cover real hardware, a live GNOME session or installing the application lists.
 
 To test everything except hardware, use a Fedora Workstation VM as
 [another machine](#running-on-another-machine): preview, run, then run again. With `--skip-tags

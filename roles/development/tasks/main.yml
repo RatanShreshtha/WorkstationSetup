@@ -1,14 +1,14 @@
 ---
 - name: Install the development toolchain
   ansible.builtin.dnf:
-    name: "{{ development_dev_deps }}"
+    name: "{{ development_toolchain_packages }}"
     state: present
   tags:
     - dev_deps
 
 - name: Install programming languages
   ansible.builtin.dnf:
-    name: "{{ development_languages }}"
+    name: "{{ development_language_packages }}"
     state: present
   tags:
     - programming_lang
@@ -30,14 +30,14 @@
 
 - name: Install command line tools
   ansible.builtin.dnf:
-    name: "{{ development_cli_tools }}"
+    name: "{{ development_cli_packages }}"
     state: present
   tags:
     - cli_tools
 
 - name: Install terminal editors and terminals
   ansible.builtin.dnf:
-    name: "{{ development_editors }}"
+    name: "{{ development_editor_packages }}"
     state: present
   tags:
     - editors

@@ -22,12 +22,9 @@ jobs:
     env:
       ANSIBLE_NOCOLOR: 1
       ANSIBLE_HOST_KEY_CHECKING: "false"
-      # Everything that installs packages or writes files and needs no kernel
-      # module, systemd, GNOME session or flatpak daemon. drivers is included so
-      # the run proves its hardware flags stay off on a machine that is not the
-      # target laptop.
-      TAGS: >-
-        drivers,repos,codecs,dev_deps,programming_lang,cli_tools,editors,corepack,pipx,fonts,desktop_pkgs,dconf,autostart,fish,starship,nvim,git
+      # Left out of the real runs: `update` upgrades the whole image, and `apps` and
+      # `flatpaks` need systemd, a flatpak daemon and gigabytes. The preview covers them.
+      SKIP: update,apps,flatpaks
     steps:
       - uses: actions/checkout@v7
 
@@ -35,11 +32,31 @@ jobs:
         run: dnf -y install ansible git flatpak sudo dbus-daemon dconf python3-psutil
 
       - name: Create the account the playbook configures
-        run: useradd -m tester
+        # A primary group not named after the account, as on some machines.
+        run: useradd -m -g users tester
 
       # A host with no host_vars file, so every hardware flag is false.
       - name: Use a container host that is not the target laptop
         run: echo 'ci ansible_connection=local' > /tmp/inventory-ci
+
+      - name: Add the repositories
+        run: >
+          ansible-playbook -i /tmp/inventory-ci site.yml
+          -e user=tester
+          --tags repos
+
+      # Hardware flags are on so their tasks are previewed too. NVIDIA stays off
+      # because it reads the installed kernel and a container has none.
+      - name: Preview everything, as the README tells users to
+        run: >
+          ansible-playbook -i /tmp/inventory-ci site.yml --check --diff
+          -e user=tester
+          -e workstation_git_name=CI
+          -e workstation_git_email=ci@example.com
+          -e workstation_intel_gpu=true
+          -e workstation_fingerprint=true
+          -e workstation_hp_printer=true
+          -e workstation_laptop=true
 
       - name: First run
         run: >
@@ -47,7 +64,7 @@ jobs:
           -e user=tester
           -e workstation_git_name=CI
           -e workstation_git_email=ci@example.com
-          --tags "$TAGS"
+          --skip-tags "$SKIP"
 
       - name: Every listed package and Flathub ID must exist
         run: bash .github/check-packages.sh
@@ -59,9 +76,22 @@ jobs:
             -e user=tester \
             -e workstation_git_name=CI \
             -e workstation_git_email=ci@example.com \
-            --tags "$TAGS" | tee /tmp/second-run.log
+            --skip-tags "$SKIP" | tee /tmp/second-run.log
           if grep -Eq 'changed=[1-9][0-9]*' /tmp/second-run.log; then
             echo "::error::The second run changed something. A task does not converge."
             exit 1
           fi
           echo "Second run converged: no task reported a change."
+
+      - name: Preview each tag on its own
+        run: |
+          set -o pipefail
+          tags=$(ansible-playbook -i /tmp/inventory-ci site.yml --list-tags |
+            grep -oP 'TASK TAGS: \[\K[^]]*' | tr -d ' ' | tr ',' '\n' | sort -u)
+          test -n "$tags"
+          for tag in $tags; do
+            echo "::group::$tag"
+            ansible-playbook -i /tmp/inventory-ci site.yml --check \
+              -e user=tester --tags "repos,$tag"
+            echo "::endgroup::"
+          done
