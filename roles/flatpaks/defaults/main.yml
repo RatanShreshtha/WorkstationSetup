@@ -51,5 +51,5 @@ flatpaks_apps:
   - de.haeckerfelix.Fragments
   - org.gnome.Polari
   - com.github.geigi.cozy
-  # An RPM exists; no reason recorded.
+  # An RPM exists; kept as a Flatpak by choice.
   - com.github.johnfactotum.Foliate
