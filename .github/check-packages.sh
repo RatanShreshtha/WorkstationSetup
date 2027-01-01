@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Look up every package and Flathub ID in the role lists without installing them.
+# Look up every package and Flathub ID in the playbook without installing them.
 # Needs the repositories and the Flathub remote, so run the `repos` tag first.
 set -euo pipefail
 
-# Names come from two places: `*_packages` lists and `flatpaks_apps` in the role defaults,
+# Names come from two places: `*_packages` lists and `flatpaks_apps` in group_vars/all/,
 # and literal names in dnf tasks. A templated dnf name must use a `*_packages` list.
 # Captured in a variable so that a failure here stops the script.
 names=$(python3 - <<'PY'
@@ -27,14 +27,17 @@ def walk(tasks, path):
                 sys.exit(f"::error::{path}: {item} is not a *_packages list")
 
 
-for path in Path("roles").glob("*/defaults/main.yml"):
+for path in Path("group_vars/all").glob("*.yml"):
     for key, value in yaml.safe_load(path.read_text()).items():
         if key.endswith("_packages"):
             found.update(("dnf", i["package"] if isinstance(i, dict) else i) for i in value)
         elif key == "flatpaks_apps":
             found.update(("flathub", i) for i in value)
-for path in Path("roles").glob("*/tasks/*.yml"):
+for path in Path("tasks").glob("*.yml"):
     walk(yaml.safe_load(path.read_text()), path)
+# A moved file or a changed glob must not turn into a check of nothing.
+if {kind for kind, _ in found} != {"dnf", "flathub"}:
+    sys.exit("::error::Found no dnf or no Flathub names to check")
 for kind, name in sorted(found):
     print(kind, name)
 PY

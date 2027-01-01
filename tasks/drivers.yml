@@ -1,6 +1,6 @@
 ---
-# Hardware steps are gated by the flags in group_vars/all.yml and
-# host_vars/laptop.yml, so this role is a no-op on a VM.
+# Hardware steps are gated by the flags in group_vars/all/settings.yml and
+# host_vars/laptop.yml, so these tasks are a no-op on a VM.
 
 - name: Install the NVIDIA driver and CUDA support
   ansible.builtin.dnf:
@@ -10,7 +10,7 @@
   tags:
     - nvidia
 
-# The system role may have installed a newer kernel that is not running yet, so
+# The system tasks may have installed a newer kernel that is not running yet, so
 # the module is built and checked for the newest installed kernel, not this one.
 - name: Find the newest installed kernel
   ansible.builtin.shell: >-
