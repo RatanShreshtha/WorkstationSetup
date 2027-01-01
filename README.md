@@ -104,7 +104,7 @@ The files in `tasks/` run in this order.
 | `apps` | `apps` | Applications from dnf, including Distrobox, OpenLogi, Ollama and Tailscale. Enables the last two as services. |
 | `flatpaks` | `flatpaks` | Applications from Flathub. |
 | `desktop` | `desktop_pkgs`, `dconf`, `autostart` | GNOME extensions, battery percentage, weekday in the clock, GNOME Software removed from search and autostart. |
-| `shell` | `fonts`, `fish`, `starship`, `nvim`, `git` | Nerd Fonts, fish as login shell, fish and starship configuration, zoxide and fzf in fish, shortcuts from `ls`, `cat`, `du`, `df` and `top` to newer tools, LazyVim, git identity, delta as the git pager. |
+| `shell` | `fonts`, `fish`, `starship`, `nvim`, `git` | Nerd Fonts, fish as login shell, fish and starship configuration, zoxide and fzf in fish, shortcuts from `ls`, `tree`, `cat`, `du`, `df` and `top` to newer tools, LazyVim, git identity, delta as the git pager. |
 
 The package lists are in [group_vars/all/defaults.yml](group_vars/all/defaults.yml).
 
